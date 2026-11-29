@@ -55,6 +55,10 @@
 				"name": "RECENT_IMAGE_COPIER",
 				"class_name": "RecentImageCopier",
 			},
+			{
+				"name": "IMAGE_PREFIX_MIGRATION",
+				"class_name": "ImagePrefixMigration",
+			},
 		],
 	},
 	"migrations": [
@@ -73,6 +77,10 @@
 		{
 			"tag": "v4",
 			"new_sqlite_classes": ["RecentImageCopier"],
+		},
+		{
+			"tag": "v5",
+			"new_sqlite_classes": ["ImagePrefixMigration"],
 		},
 	],
 	// Copies images of recently saved blueprints into R2. Production only: preview shares the bucket.
@@ -138,6 +146,10 @@
 					{
 						"name": "RECENT_IMAGE_COPIER",
 						"class_name": "RecentImageCopier",
+					},
+					{
+						"name": "IMAGE_PREFIX_MIGRATION",
+						"class_name": "ImagePrefixMigration",
 					},
 				],
 			},

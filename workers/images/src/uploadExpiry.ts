@@ -1,3 +1,4 @@
+import {imageSizes, storagePrefixes} from "./imageKeys.ts";
 import type {ImgurDeleteResult} from "./imgurClient.ts";
 import {deleteThroughImgurUploader} from "./imgurUploader.ts";
 
@@ -10,8 +11,6 @@ export const uploadLifetimeMilliseconds = 60 * 60 * 1000;
 const retryDelayMilliseconds = 15 * 60 * 1000;
 const maximumAttempts = 24;
 const recordKey = "upload";
-const legacyImgurPrefix = "legacy-imgur";
-const variants = ["original", "thumbnail", "large"] as const;
 
 export interface PendingUpload
 {
@@ -69,7 +68,10 @@ export const expireUpload = async (upload: PendingUpload, dependencies: ExpiryDe
 			return "retry";
 		}
 	}
-	await dependencies.deleteObjects(variants.map((variant) => `${legacyImgurPrefix}/${upload.imageId}/${variant}`));
+	// An upload from before the images/ prefix existed is under the older one.
+	await dependencies.deleteObjects(
+		storagePrefixes.flatMap((prefix) => imageSizes.map((size) => `${prefix}/${upload.imageId}/${size}`)),
+	);
 	return "deleted";
 };
 

@@ -1,4 +1,5 @@
 import type {IdTokenVerification} from "./firebaseAuth.ts";
+import {imageKey} from "./imageKeys.ts";
 import {ImageRejection, inspectImageBytes, maximumImageBytes} from "./imageValidation.ts";
 
 // Takes an image from a signed-in user and stores it in R2 under an id of our own, where the gateway serves it,
@@ -6,7 +7,6 @@ import {ImageRejection, inspectImageBytes, maximumImageBytes} from "./imageValid
 
 export const uploadPathname = "/uploads";
 
-const legacyImgurPrefix = "legacy-imgur";
 const immutableCacheControl = "public, max-age=31536000, immutable";
 const bearerPrefix = "Bearer ";
 
@@ -254,7 +254,7 @@ export const handleUploadRequest = async (
 	try
 	{
 		await environment.IMAGES.put(
-			`${legacyImgurPrefix}/${imageId}/original`,
+			imageKey(imageId, "original"),
 			bytes,
 			{
 				httpMetadata:
@@ -297,13 +297,13 @@ export const handleUploadRequest = async (
 
 	// A size that cannot be made or stored does not fail the upload: the gateway serves the original in its place.
 	const missingSizes: string[] = [];
-	for (const [name, size] of Object.entries(resizedSizes))
+	for (const name of ["thumbnail", "large"] as const)
 	{
 		try
 		{
-			const resized = await dependencies.resize(bytes, size);
+			const resized = await dependencies.resize(bytes, resizedSizes[name]);
 			await environment.IMAGES.put(
-				`${legacyImgurPrefix}/${imageId}/${name}`,
+				imageKey(imageId, name),
 				resized.bytes,
 				{
 					httpMetadata:

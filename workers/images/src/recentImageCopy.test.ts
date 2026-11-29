@@ -110,11 +110,7 @@ describe("copyRecentImages", () =>
 		expect(summary).toStrictEqual(
 			{
 				checked: 1,
-				copied: [
-					"legacy-imgur/qBG1NJ9/original",
-					"legacy-imgur/qBG1NJ9/thumbnail",
-					"legacy-imgur/qBG1NJ9/large",
-				],
+				copied: ["images/qBG1NJ9/original", "images/qBG1NJ9/thumbnail", "images/qBG1NJ9/large"],
 				failed: [],
 				missing: [],
 			},
@@ -122,7 +118,7 @@ describe("copyRecentImages", () =>
 		const pngSha256 = "a930c2bb4e61c0682068f71c4ef427eefbb07098ecea9390e445e7af4b66a384";
 		expect(stored[0]).toStrictEqual(
 			{
-				key: "legacy-imgur/qBG1NJ9/original",
+				key: "images/qBG1NJ9/original",
 				contentType: "image/png",
 				metadata:
 				{
@@ -147,11 +143,7 @@ describe("copyRecentImages", () =>
 						type: "image/png",
 					},
 				],
-				existing: [
-					"legacy-imgur/iYQE8yx/original",
-					"legacy-imgur/iYQE8yx/thumbnail",
-					"legacy-imgur/iYQE8yx/large",
-				],
+				existing: ["images/iYQE8yx/original", "images/iYQE8yx/thumbnail", "images/iYQE8yx/large"],
 			},
 		);
 
@@ -202,7 +194,7 @@ describe("copyRecentImages", () =>
 				checked: 1,
 				copied: [],
 				failed: [],
-				missing: ["legacy-imgur/gone123/original"],
+				missing: ["images/gone123/original"],
 			},
 		);
 		expect(fetched).toStrictEqual(["https://i.imgur.com/gone123.jpeg", "https://i.imgur.com/gone123.jpg"]);
@@ -232,7 +224,7 @@ describe("copyRecentImages", () =>
 			{
 				checked: 1,
 				copied: [],
-				failed: ["legacy-imgur/mixed12/original"],
+				failed: ["images/mixed12/original"],
 				missing: [],
 			},
 		);
@@ -280,10 +272,10 @@ describe("copyRecentImages", () =>
 					},
 				],
 				existing: [
-					"legacy-imgur/broken1/thumbnail",
-					"legacy-imgur/broken1/large",
-					"legacy-imgur/fine123/thumbnail",
-					"legacy-imgur/fine123/large",
+					"images/broken1/thumbnail",
+					"images/broken1/large",
+					"images/fine123/thumbnail",
+					"images/fine123/large",
 				],
 				imgur:
 				{
@@ -303,8 +295,8 @@ describe("copyRecentImages", () =>
 		expect(summary).toStrictEqual(
 			{
 				checked: 2,
-				copied: ["legacy-imgur/fine123/original"],
-				failed: ["legacy-imgur/broken1/original"],
+				copied: ["images/fine123/original"],
+				failed: ["images/broken1/original"],
 				missing: [],
 			},
 		);

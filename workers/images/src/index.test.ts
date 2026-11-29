@@ -71,6 +71,7 @@ const createEnvironment = (storedObject: R2ObjectBody | null): TestEnvironment =
 			{
 				writeDataPoint,
 			},
+			IMAGE_PREFIX_MIGRATION: {} as Env["IMAGE_PREFIX_MIGRATION"],
 			IMAGE_RESIZER: {} as Env["IMAGE_RESIZER"],
 			IMGUR_UPLOADER: {} as Env["IMGUR_UPLOADER"],
 			LEGACY_R2_READS_ENABLED: "true",
@@ -123,7 +124,7 @@ describe("handleImageRequest", () =>
 		const {environment, get, writeDataPoint} = createEnvironment(createStoredImage());
 
 		const response = await handleImageRequest(
-			new Request("https://images.example.com/legacy-imgur/alice100/original.png"),
+			new Request("https://images.example.com/i/alice100/original"),
 			environment,
 		);
 
@@ -143,7 +144,7 @@ describe("handleImageRequest", () =>
 		);
 
 		const repeat = await handleImageRequest(
-			new Request("https://images.example.com/legacy-imgur/alice100/original.png"),
+			new Request("https://images.example.com/i/alice100/original"),
 			environment,
 		);
 
@@ -161,7 +162,7 @@ describe("handleImageRequest", () =>
 				status: 200,
 			},
 		);
-		expect(get.mock.calls).toStrictEqual([["legacy-imgur/alice100/original"]]);
+		expect(get.mock.calls).toStrictEqual([["images/alice100/original"]]);
 		expect(writeDataPoint.mock.calls).toStrictEqual([
 			[
 				{
@@ -232,8 +233,13 @@ describe("handleImageRequest", () =>
 		);
 		expect(get.mock.calls).toStrictEqual(
 			variant === "original"
-				? [[`legacy-imgur/alice100/original`]]
-				: [[`legacy-imgur/alice100/${variant}`], ["legacy-imgur/alice100/original"]],
+				? [["images/alice100/original"], ["legacy-imgur/alice100/original"]]
+				: [
+						[`images/alice100/${variant}`],
+						[`legacy-imgur/alice100/${variant}`],
+						["images/alice100/original"],
+						["legacy-imgur/alice100/original"],
+					],
 		);
 		expect(writeDataPoint.mock.calls).toStrictEqual([
 			[
@@ -389,7 +395,7 @@ describe("handleImageRequest", () =>
 			},
 		);
 		expect(get.mock.calls).toStrictEqual([]);
-		expect(head.mock.calls).toStrictEqual([["legacy-imgur/alice100/large"]]);
+		expect(head.mock.calls).toStrictEqual([["images/alice100/large"]]);
 		expect(writeDataPoint.mock.calls).toStrictEqual([
 			[
 				{
@@ -424,7 +430,7 @@ describe("handleImageRequest", () =>
 				status: 503,
 			},
 		);
-		expect(get.mock.calls).toStrictEqual([["legacy-imgur/alice100/thumbnail"]]);
+		expect(get.mock.calls).toStrictEqual([["images/alice100/thumbnail"]]);
 		expect(writeDataPoint.mock.calls).toStrictEqual([
 			[
 				{
@@ -438,7 +444,7 @@ describe("handleImageRequest", () =>
 			[
 				{
 					event: "image_gateway_r2_error",
-					imgurId: "alice100",
+					imageId: "alice100",
 					message: "fake R2 outage",
 					variant: "thumbnail",
 				},
@@ -505,7 +511,9 @@ describe("fallback-id images", () =>
 
 		expect(response.status).toBe(200);
 		expect(get.mock.calls).toStrictEqual([
+			[`images/${fallbackId}/thumbnail`],
 			[`legacy-imgur/${fallbackId}/thumbnail`],
+			[`images/${fallbackId}/original`],
 			[`legacy-imgur/${fallbackId}/original`],
 		]);
 	});
@@ -612,7 +620,9 @@ describe("fresh uploads", () =>
 				},
 			);
 			expect(get.mock.calls).toStrictEqual([
+				[`images/alice10/${variant}`],
 				[`legacy-imgur/alice10/${variant}`],
+				["images/alice10/original"],
 				["legacy-imgur/alice10/original"],
 			]);
 			expect(writeDataPoint.mock.calls).toStrictEqual([
@@ -650,7 +660,12 @@ describe("fresh uploads", () =>
 
 		expect(response.status).toBe(200);
 		expect(response.headers.get("cache-control")).toBe("public, max-age=300");
-		expect(head.mock.calls).toStrictEqual([["legacy-imgur/alice10/large"], ["legacy-imgur/alice10/original"]]);
+		expect(head.mock.calls).toStrictEqual([
+			["images/alice10/large"],
+			["legacy-imgur/alice10/large"],
+			["images/alice10/original"],
+			["legacy-imgur/alice10/original"],
+		]);
 	});
 
 	it("still redirects to Imgur when the original came from Imgur rather than an upload", async () =>
@@ -676,13 +691,13 @@ describe("fresh uploads", () =>
 
 describe("scheduled image copy", () =>
 {
-	it("hands each Cron Trigger run to the recent image copier", async () =>
+	it("hands each Cron Trigger run to the recent image copier and keeps the one-time prefix copy going", async () =>
 	{
 		const stubFetch = vi.fn(async () =>
 			Response.json(
 				{
 					checked: 1,
-					copied: ["legacy-imgur/qBG1NJ9/original"],
+					copied: ["images/qBG1NJ9/original"],
 					failed: [],
 					missing: [],
 				},
@@ -696,6 +711,7 @@ describe("scheduled image copy", () =>
 				fetch: stubFetch,
 			}),
 		};
+		const migrationFetch = vi.fn(async () => Response.json({}));
 		const {environment} = createEnvironment(null);
 		const waited: Array<Promise<unknown>> = [];
 
@@ -707,6 +723,14 @@ describe("scheduled image copy", () =>
 			} as ScheduledController,
 			{
 				...environment,
+				IMAGE_PREFIX_MIGRATION:
+				{
+					idFromName: (name: string) => name,
+					get: () => (
+					{
+						fetch: migrationFetch,
+					}),
+				} as unknown as Env["IMAGE_PREFIX_MIGRATION"],
 				RECENT_IMAGE_COPIER:
 				{
 					jurisdiction: () => usNamespace,
@@ -724,5 +748,6 @@ describe("scheduled image copy", () =>
 				method: "POST",
 			},
 		);
+		expect(migrationFetch.mock.calls).toStrictEqual([["https://image-prefix-migration/start"]]);
 	});
 });

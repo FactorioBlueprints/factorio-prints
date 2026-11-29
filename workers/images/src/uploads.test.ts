@@ -432,7 +432,7 @@ describe("upload storage", () =>
 		};
 		expect(put.mock.calls).toStrictEqual([
 			[
-				`legacy-imgur/${imageId}/original`,
+				`images/${imageId}/original`,
 				bytes,
 				{
 					httpMetadata:
@@ -452,8 +452,8 @@ describe("upload storage", () =>
 					sha256: expect.stringMatching(/^[0-9a-f]{64}$/),
 				},
 			],
-			[`legacy-imgur/${imageId}/thumbnail`, new TextEncoder().encode("cover 160x160"), resizedMetadata],
-			[`legacy-imgur/${imageId}/large`, new TextEncoder().encode("scale-down 640x640"), resizedMetadata],
+			[`images/${imageId}/thumbnail`, new TextEncoder().encode("cover 160x160"), resizedMetadata],
+			[`images/${imageId}/large`, new TextEncoder().encode("scale-down 640x640"), resizedMetadata],
 		]);
 		expect(dependencies.scheduleExpiry.mock.calls).toStrictEqual([[imageId]]);
 		expect(writeDataPoint.mock.calls).toStrictEqual([
@@ -479,7 +479,7 @@ describe("upload storage", () =>
 		const response = await handleUploadRequest(createRequest(), environment, dependencies);
 
 		expect(response.status).toBe(201);
-		expect(put.mock.calls.map(([key]) => key)).toStrictEqual([`legacy-imgur/${imageId}/original`]);
+		expect(put.mock.calls.map(([key]) => key)).toStrictEqual([`images/${imageId}/original`]);
 		expect(writeDataPoint.mock.calls.map(([point]) => point.blobs)).toStrictEqual([
 			["accepted", "r2:no-thumbnail-large", "png", ownerId],
 		]);

@@ -1,4 +1,5 @@
 import {isFallbackImageId} from "./imageIds.ts";
+import {imageKey, imageSizes, legacyImagePrefix} from "./imageKeys.ts";
 import {inspectImageBytes} from "./imageValidation.ts";
 
 // Blueprints saved with a pasted Imgur link never pass through this Worker, so their images reach
@@ -6,9 +7,7 @@ import {inspectImageBytes} from "./imageValidation.ts";
 // recently saved blueprints, so a new image is served from R2 within minutes instead of waiting for
 // the full GitHub Actions sweep. Ordering by lastUpdatedDate also catches edits that swap an image.
 
-const legacyImgurPrefix = "legacy-imgur";
-const variants = ["original", "thumbnail", "large"] as const;
-const variantSuffixes: Record<(typeof variants)[number], string> =
+const variantSuffixes: Record<(typeof imageSizes)[number], string> =
 {
 	original: "",
 	thumbnail: "b",
@@ -117,10 +116,12 @@ export const copyRecentImages = async (dependencies: RecentImageCopyDependencies
 		if (isFallbackImageId(image.id)) continue;
 		summary.checked += 1;
 
-		for (const variant of variants)
+		for (const variant of imageSizes)
 		{
-			const key = `${legacyImgurPrefix}/${image.id}/${variant}`;
+			const key = imageKey(image.id, variant);
+			// A copy made before the images/ prefix existed counts until the one-time move has reached it.
 			if (await dependencies.exists(key)) continue;
+			if (await dependencies.exists(`${legacyImagePrefix}/${image.id}/${variant}`)) continue;
 
 			const sourceUrls = (mediaTypeExtensions[image.type] ?? []).map(
 				(extension) => `https://i.imgur.com/${image.id}${variantSuffixes[variant]}.${extension}`,

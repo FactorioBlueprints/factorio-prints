@@ -1,14 +1,18 @@
+import {storagePrefixes} from "./imageKeys.ts";
 import {verifyFirebaseIdToken} from "./firebaseAuth.ts";
 import {createGooglePublicKeyProvider} from "./googlePublicKeys.ts";
 import {isFallbackImageId, newFallbackImageId} from "./imageIds.ts";
 import {createModeratorCheck} from "./moderators.ts";
+import {startThroughImagePrefixMigration} from "./prefixMigration.ts";
 import {runThroughRecentImageCopier} from "./recentImageCopy.ts";
 import {consumeThroughUploadQuota} from "./uploadQuota.ts";
 import {scheduleThroughUploadExpiry} from "./uploadExpiry.ts";
 import {handleUploadRequest, type UploadDependencies, uploadPathname} from "./uploads.ts";
 
-const imagePathPattern = /^\/legacy-imgur\/([A-Za-z0-9]+)\/(original|thumbnail|large)\.(png|jpe?g|gif)$/;
-const r2ObjectPrefix = "legacy-imgur";
+// An image's address is /i/<id>/<size>. Addresses from when every image was a copy of an Imgur image,
+// /legacy-imgur/<id>/<size>.<extension>, are in blueprints, forum posts and search engines, so they work forever.
+const imagePathPattern = /^\/i\/([A-Za-z0-9]+)\/(original|thumbnail|large)(?:\.(png|jpe?g|gif))?$/;
+const legacyImagePathPattern = /^\/legacy-imgur\/([A-Za-z0-9]+)\/(original|thumbnail|large)\.(png|jpe?g|gif)$/;
 const immutableCacheControl = "public, max-age=31536000, immutable";
 const fallbackCacheControl = "public, max-age=300";
 
@@ -47,8 +51,9 @@ enum GatewayDetail
 
 interface ImageRequestPath
 {
+	// Only an Imgur address needs an extension, and Imgur answers any image extension with the real image.
 	extension: string;
-	imgurId: string;
+	imageId: string;
 	variant: ImageVariant;
 }
 
@@ -61,15 +66,37 @@ const imgurVariantSuffixes: Record<ImageVariant, string> =
 
 const parseImageRequestPath = (pathname: string): ImageRequestPath | null =>
 {
-	const match = imagePathPattern.exec(pathname);
+	const match = imagePathPattern.exec(pathname) ?? legacyImagePathPattern.exec(pathname);
 	if (!match) return null;
 
 	return {
-		imgurId: match[1]!,
+		imageId: match[1]!,
 		variant: match[2]! as ImageVariant,
-		extension: match[3]!,
+		extension: match[3] ?? "png",
 	};
 };
+
+// Reads one size of an image. Objects stored before the images/ prefix existed are under legacy-imgur/ until the
+// one-time copy in prefixMigration.ts has moved them all, so that prefix is tried second.
+const readStored = async (
+	request: Request,
+	environment: Env,
+	imageId: string,
+	variant: ImageVariant,
+): Promise<R2Object | R2ObjectBody | null> =>
+{
+	for (const prefix of storagePrefixes)
+	{
+		const key = `${prefix}/${imageId}/${variant}`;
+		const object =
+			request.method === "HEAD" ? await environment.IMAGES.head(key) : await environment.IMAGES.get(key);
+		if (object) return object;
+	}
+	return null;
+};
+
+const bodyOf = (request: Request, object: R2Object | R2ObjectBody): ReadableStream | null =>
+	request.method === "HEAD" ? null : (object as R2ObjectBody).body;
 
 const recordMetric = (
 	metrics: AnalyticsEngineDataset,
@@ -120,7 +147,7 @@ const fallbackResponse = (environment: Env, path: ImageRequestPath, detail: Gate
 		detail,
 	);
 	const suffix = imgurVariantSuffixes[path.variant];
-	const location = `https://i.imgur.com/${path.imgurId}${suffix}.${path.extension}`;
+	const location = `https://i.imgur.com/${path.imageId}${suffix}.${path.extension}`;
 	return new Response(
 		null,
 		{
@@ -173,7 +200,7 @@ const r2ErrorResponse = (
 	console.error(
 		{
 			event: "image_gateway_r2_error",
-			imgurId: path.imgurId,
+			imageId: path.imageId,
 			variant: path.variant,
 			message: error instanceof Error ? error.message : String(error),
 		},
@@ -201,22 +228,15 @@ const handleFallbackIdRequest = async (
 	path: ImageRequestPath,
 ): Promise<Response> =>
 {
-	const base = `${r2ObjectPrefix}/${path.imgurId}`;
-	const candidateKeys =
-		path.variant === ImageVariant.Original ? [`${base}/original`] : [`${base}/${path.variant}`, `${base}/original`];
+	const candidateVariants =
+		path.variant === ImageVariant.Original ? [ImageVariant.Original] : [path.variant, ImageVariant.Original];
 
 	try
 	{
-		for (const key of candidateKeys)
+		for (const variant of candidateVariants)
 		{
-			if (request.method === "HEAD")
-			{
-				const object = await environment.IMAGES.head(key);
-				if (object) return hitResponse(environment, object, path, null, GatewaySource.Fallback);
-				continue;
-			}
-			const object = await environment.IMAGES.get(key);
-			if (object) return hitResponse(environment, object, path, object.body, GatewaySource.Fallback);
+			const object = await readStored(request, environment, path.imageId, variant);
+			if (object) return hitResponse(environment, object, path, bodyOf(request, object), GatewaySource.Fallback);
 		}
 		return invalidResponse(environment, 404, "Image not found");
 	}
@@ -237,22 +257,18 @@ const handleImageRequest = async (request: Request, environment: Env): Promise<R
 
 	const path = parseImageRequestPath(new URL(request.url).pathname);
 	if (!path) return invalidResponse(environment, 404, "Image not found");
-	if (isFallbackImageId(path.imgurId)) return handleFallbackIdRequest(request, environment, path);
+	if (isFallbackImageId(path.imageId)) return handleFallbackIdRequest(request, environment, path);
 	if (String(environment.LEGACY_R2_READS_ENABLED) !== "true")
 	{
 		return fallbackResponse(environment, path, GatewayDetail.Rollback);
 	}
 
-	const base = `${r2ObjectPrefix}/${path.imgurId}`;
-	const read = (key: string) =>
-		request.method === "HEAD" ? environment.IMAGES.head(key) : environment.IMAGES.get(key);
-	const bodyOf = (object: R2Object) => (request.method === "HEAD" ? null : (object as R2ObjectBody).body);
 	try
 	{
-		const object = await read(`${base}/${path.variant}`);
+		const object = await readStored(request, environment, path.imageId, path.variant);
 		if (object)
 		{
-			return hitResponse(environment, object, path, bodyOf(object), GatewaySource.LegacyImgur);
+			return hitResponse(environment, object, path, bodyOf(request, object), GatewaySource.LegacyImgur);
 		}
 		if (path.variant === ImageVariant.Original)
 		{
@@ -261,7 +277,7 @@ const handleImageRequest = async (request: Request, environment: Env): Promise<R
 
 		// An upload's resized versions reach R2 only when the recent image copier next runs, so until
 		// then its original stands in, briefly cached, rather than sending the browser to Imgur.
-		const original = await read(`${base}/original`);
+		const original = await readStored(request, environment, path.imageId, ImageVariant.Original);
 		if (original?.customMetadata?.origin !== "upload")
 		{
 			return fallbackResponse(environment, path, GatewayDetail.R2Miss);
@@ -270,7 +286,7 @@ const handleImageRequest = async (request: Request, environment: Env): Promise<R
 			environment,
 			original,
 			path,
-			bodyOf(original),
+			bodyOf(request, original),
 			GatewaySource.LegacyImgur,
 			GatewayDetail.R2Original,
 		);
@@ -390,10 +406,12 @@ export default
 	scheduled: async (_controller, environment, context) =>
 	{
 		context.waitUntil(runThroughRecentImageCopier(environment.RECENT_IMAGE_COPIER));
+		context.waitUntil(startThroughImagePrefixMigration(environment.IMAGE_PREFIX_MIGRATION));
 	},
 } satisfies ExportedHandler<Env>;
 
 export {ImgurUploader} from "./imgurUploader.ts";
+export {ImagePrefixMigration} from "./prefixMigration.ts";
 export {RecentImageCopier} from "./recentImageCopy.ts";
 export {UploadExpiry} from "./uploadExpiry.ts";
 export {UploadQuota} from "./uploadQuota.ts";
