@@ -37,6 +37,7 @@ enum GatewaySource
 
 enum GatewayDetail
 {
+	Cache = "cache",
 	R2 = "r2",
 	R2Error = "r2-error",
 	R2Miss = "r2-miss",
@@ -281,6 +282,40 @@ const handleImageRequest = async (request: Request, environment: Env): Promise<R
 	}
 };
 
+// A Worker on a Custom Domain runs before Cloudflare's cache, so every request reached R2 even though each image
+// carries an immutable cache-control. The colo's Cache API answers repeats without an R2 read: public answers (an
+// image, or a briefly cached Imgur redirect) are stored on a miss, and errors and HEAD requests never are.
+const isEdgeCacheable = (response: Response): boolean =>
+	(response.status === 200 || response.status === 307) &&
+	(response.headers.get("cache-control")?.startsWith("public") ?? false);
+
+const handleCachedImageRequest = async (
+	request: Request,
+	environment: Env,
+	context: ExecutionContext,
+): Promise<Response> =>
+{
+	if (request.method !== "GET") return handleImageRequest(request, environment);
+
+	const cacheKey = new Request(request.url);
+	const cached = await caches.default.match(cacheKey);
+	if (cached)
+	{
+		recordMetric(
+			environment.IMAGE_GATEWAY_METRICS,
+			cached.status === 200 ? GatewayMetric.Hit : GatewayMetric.Fallback,
+			parseImageRequestPath(new URL(request.url).pathname)?.variant ?? "none",
+			GatewaySource.Unknown,
+			GatewayDetail.Cache,
+		);
+		return cached;
+	}
+
+	const response = await handleImageRequest(request, environment);
+	if (isEdgeCacheable(response)) context.waitUntil(caches.default.put(cacheKey, response.clone()));
+	return response;
+};
+
 let cachedPublicKeyProvider: ((keyId: string) => Promise<CryptoKey | null>) | null = null;
 
 const buildUploadDependencies = (environment: Env): UploadDependencies =>
@@ -315,13 +350,13 @@ const buildUploadDependencies = (environment: Env): UploadDependencies =>
 	};
 };
 
-const handleRequest = async (request: Request, environment: Env): Promise<Response> =>
+const handleRequest = async (request: Request, environment: Env, context: ExecutionContext): Promise<Response> =>
 {
 	if (new URL(request.url).pathname === uploadPathname)
 	{
 		return handleUploadRequest(request, environment, buildUploadDependencies(environment));
 	}
-	return handleImageRequest(request, environment);
+	return handleCachedImageRequest(request, environment, context);
 };
 
 export default

@@ -1,7 +1,42 @@
-import {describe, expect, it, vi} from "vite-plus/test";
+import {beforeEach, describe, expect, it, vi} from "vite-plus/test";
 import imageGateway from "./index.ts";
 
-const handleImageRequest = imageGateway.fetch;
+// An in-memory stand-in for the colo's caches.default, keyed by URL like the Cache API.
+let edgeCache: Map<string, Response>;
+let pendingCacheWrites: Promise<unknown>[];
+
+beforeEach(() =>
+{
+	edgeCache = new Map();
+	pendingCacheWrites = [];
+	vi.stubGlobal(
+		"caches",
+		{
+			default:
+			{
+				match: async (key: Request) => edgeCache.get(key.url)?.clone(),
+				put: async (key: Request, response: Response) =>
+				{
+					edgeCache.set(key.url, response);
+				},
+			},
+		},
+	);
+});
+
+const handleImageRequest = async (request: Request, environment: Env): Promise<Response> =>
+{
+	const context =
+	{
+		waitUntil: (promise: Promise<unknown>) =>
+		{
+			pendingCacheWrites.push(promise);
+		},
+	} as unknown as ExecutionContext;
+	const response = await imageGateway.fetch(request, environment, context);
+	await Promise.all(pendingCacheWrites);
+	return response;
+};
 
 interface TestEnvironment
 {
@@ -105,11 +140,38 @@ describe("handleImageRequest", () =>
 				status: 200,
 			},
 		);
+
+		const repeat = await handleImageRequest(
+			new Request("https://images.example.com/legacy-imgur/alice100/original.png"),
+			environment,
+		);
+
+		expect(await readResponse(repeat)).toStrictEqual(
+			{
+				body: "obviously fake image bytes",
+				headers:
+				{
+					"cache-control": "public, max-age=31536000, immutable",
+					"content-language": "en",
+					"content-type": "image/png",
+					etag: '"fake-etag"',
+					"x-content-type-options": "nosniff",
+				},
+				status: 200,
+			},
+		);
 		expect(get.mock.calls).toStrictEqual([["legacy-imgur/alice100/original"]]);
 		expect(writeDataPoint.mock.calls).toStrictEqual([
 			[
 				{
 					blobs: ["hit", "original", "legacy-imgur", "r2"],
+					doubles: [1],
+					indexes: ["factorio-prints-image-gateway"],
+				},
+			],
+			[
+				{
+					blobs: ["hit", "original", "unknown", "cache"],
 					doubles: [1],
 					indexes: ["factorio-prints-image-gateway"],
 				},
