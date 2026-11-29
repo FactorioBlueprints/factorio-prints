@@ -289,6 +289,20 @@ const isEdgeCacheable = (response: Response): boolean =>
 	(response.status === 200 || response.status === 307) &&
 	(response.headers.get("cache-control")?.startsWith("public") ?? false);
 
+// A browser may keep an image for a year, but a colo forgets it after a day, so an image deleted from R2 stops being
+// served within a day. The Cache API prefers s-maxage to max-age, and a browser ignores s-maxage.
+const edgeLifetimeSeconds = 24 * 60 * 60;
+
+const edgeCopy = (response: Response): Response =>
+{
+	const copy = new Response(response.clone().body, response);
+	const cacheControl = copy.headers.get("cache-control") ?? "";
+	const maxAge = Number(/max-age=(\d+)/.exec(cacheControl)?.[1] ?? 0);
+	if (maxAge > edgeLifetimeSeconds)
+		copy.headers.set("cache-control", `${cacheControl}, s-maxage=${edgeLifetimeSeconds}`);
+	return copy;
+};
+
 const handleCachedImageRequest = async (
 	request: Request,
 	environment: Env,
@@ -312,7 +326,7 @@ const handleCachedImageRequest = async (
 	}
 
 	const response = await handleImageRequest(request, environment);
-	if (isEdgeCacheable(response)) context.waitUntil(caches.default.put(cacheKey, response.clone()));
+	if (isEdgeCacheable(response)) context.waitUntil(caches.default.put(cacheKey, edgeCopy(response)));
 	return response;
 };
 
