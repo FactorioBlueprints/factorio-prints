@@ -71,6 +71,7 @@ const createEnvironment = (storedObject: R2ObjectBody | null): TestEnvironment =
 			{
 				writeDataPoint,
 			},
+			IMAGE_RESIZER: {} as Env["IMAGE_RESIZER"],
 			IMGUR_UPLOADER: {} as Env["IMGUR_UPLOADER"],
 			LEGACY_R2_READS_ENABLED: "true",
 			UPLOAD_EXPIRY: {} as Env["UPLOAD_EXPIRY"],

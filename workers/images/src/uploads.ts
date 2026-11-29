@@ -1,11 +1,8 @@
 import type {IdTokenVerification} from "./firebaseAuth.ts";
-import {type ImgurDeleteResult, ImgurFailure, type ImgurUploadResult} from "./imgurClient.ts";
 import {ImageRejection, inspectImageBytes, maximumImageBytes} from "./imageValidation.ts";
 
-// Takes an image from a signed-in user and stores it twice: on Imgur under the FactorioBlueprints
-// account, which assigns the id, and in R2 under that same id, where the gateway serves it. When
-// Imgur fails, the image gets an id of our own and lives in R2 only. See the design doc,
-// "R2 image uploads: design".
+// Takes an image from a signed-in user and stores it in R2 under an id of our own, where the gateway serves it,
+// along with the two smaller sizes the site shows. Imgur is not involved: it is blocked in the UK.
 
 export const uploadPathname = "/uploads";
 
@@ -25,14 +22,44 @@ enum UploadOutcome
 export interface UploadDependencies
 {
 	readonly consumeUploadQuota: (userId: string) => Promise<boolean>;
-	readonly deleteFromImgur: (deletehash: string) => Promise<ImgurDeleteResult>;
 	readonly isModerator: (userId: string) => Promise<boolean>;
-	readonly newFallbackId: () => string;
+	readonly newImageId: () => string;
 	readonly now: () => number;
-	readonly scheduleExpiry: (imageId: string, imgurDeletehash: string | undefined) => Promise<void>;
-	readonly uploadToImgur: (bytes: Uint8Array, contentType: string) => Promise<ImgurUploadResult>;
+	readonly resize: (bytes: Uint8Array, size: ResizedSize) => Promise<ResizedImage>;
+	readonly scheduleExpiry: (imageId: string) => Promise<void>;
 	readonly verifyIdToken: (token: string) => Promise<IdTokenVerification>;
 }
+
+export interface ResizedSize
+{
+	readonly fit: "cover" | "scale-down";
+	readonly height: number;
+	readonly width: number;
+}
+
+export interface ResizedImage
+{
+	readonly bytes: Uint8Array;
+	readonly contentType: string;
+}
+
+// The sizes Imgur made for every image, which the site's layout expects: a 160-pixel square crop for lists and an
+// image no larger than 640 pixels on either side for a blueprint's page.
+const resizedSizes: Record<"thumbnail" | "large", ResizedSize> =
+{
+	thumbnail:
+	{
+		fit: "cover",
+		height: 160,
+		width: 160,
+	},
+	large:
+	{
+		fit: "scale-down",
+		height: 640,
+		width: 640,
+	},
+};
 
 const rejectionStatuses: Record<ImageRejection, number> =
 {
@@ -106,27 +133,6 @@ const readBearerToken = (request: Request): string | null =>
 
 	const token = header.slice(bearerPrefix.length).trim();
 	return token === "" ? null : token;
-};
-
-// An Imgur call that throws (the uploader unreachable) is one more way Imgur can fail.
-const tryImgur = async (
-	dependencies: UploadDependencies,
-	bytes: Uint8Array,
-	contentType: string,
-): Promise<ImgurUploadResult> =>
-{
-	try
-	{
-		return await dependencies.uploadToImgur(bytes, contentType);
-	}
-	catch (error)
-	{
-		return {
-			ok: false,
-			reason: ImgurFailure.Unavailable,
-			detail: `uploader unreachable: ${String(error)}`,
-		};
-	}
 };
 
 export const handleUploadRequest = async (
@@ -243,21 +249,7 @@ export const handleUploadRequest = async (
 		);
 	}
 
-	const imgur = await tryImgur(dependencies, bytes, inspection.contentType);
-	const imageId = imgur.ok ? imgur.id : dependencies.newFallbackId();
-	const detail = imgur.ok ? "imgur" : `fallback:${imgur.reason}`;
-	if (!imgur.ok)
-	{
-		console.warn(
-			{
-				event: "image_upload_imgur_fallback",
-				ownerId,
-				reason: imgur.reason,
-				detail: imgur.detail,
-			},
-		);
-	}
-
+	const imageId = dependencies.newImageId();
 	const sha256 = toHex(await crypto.subtle.digest("SHA-256", bytes));
 	try
 	{
@@ -273,15 +265,6 @@ export const handleUploadRequest = async (
 				customMetadata:
 				{
 					height: String(inspection.height),
-					...(imgur.ok
-						?
-							{
-								imgurDeletehash: imgur.deletehash,
-							}
-						:
-							{
-								imgurFailure: imgur.reason,
-							}),
 					origin: "upload",
 					ownerId,
 					sha256,
@@ -294,8 +277,6 @@ export const handleUploadRequest = async (
 	}
 	catch (error)
 	{
-		// Without the R2 copy the image would exist only on Imgur; remove it so the two agree.
-		if (imgur.ok) await dependencies.deleteFromImgur(imgur.deletehash).catch(() => undefined);
 		recordUpload(environment, UploadOutcome.Error, "r2-error", inspection.format, ownerId, bytes.length);
 		console.error(
 			{
@@ -314,9 +295,43 @@ export const handleUploadRequest = async (
 		);
 	}
 
+	// A size that cannot be made or stored does not fail the upload: the gateway serves the original in its place.
+	const missingSizes: string[] = [];
+	for (const [name, size] of Object.entries(resizedSizes))
+	{
+		try
+		{
+			const resized = await dependencies.resize(bytes, size);
+			await environment.IMAGES.put(
+				`${legacyImgurPrefix}/${imageId}/${name}`,
+				resized.bytes,
+				{
+					httpMetadata:
+					{
+						cacheControl: immutableCacheControl,
+						contentType: resized.contentType,
+					},
+				},
+			);
+		}
+		catch (error)
+		{
+			missingSizes.push(name);
+			console.error(
+				{
+					event: "image_upload_resize_error",
+					imageId,
+					size: name,
+					message: error instanceof Error ? error.message : String(error),
+				},
+			);
+		}
+	}
+	const detail = missingSizes.length === 0 ? "r2" : `r2:no-${missingSizes.join("-")}`;
+
 	// An upload no blueprint uses within an hour is deleted. If scheduling fails the upload is merely
 	// never cleaned up, so that does not fail the upload.
-	await dependencies.scheduleExpiry(imageId, imgur.ok ? imgur.deletehash : undefined).catch((error: unknown) =>
+	await dependencies.scheduleExpiry(imageId).catch((error: unknown) =>
 	{
 		console.error(
 			{

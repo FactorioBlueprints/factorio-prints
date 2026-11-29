@@ -1,7 +1,6 @@
 import {verifyFirebaseIdToken} from "./firebaseAuth.ts";
 import {createGooglePublicKeyProvider} from "./googlePublicKeys.ts";
 import {isFallbackImageId, newFallbackImageId} from "./imageIds.ts";
-import {deleteThroughImgurUploader, uploadThroughImgurUploader} from "./imgurUploader.ts";
 import {createModeratorCheck} from "./moderators.ts";
 import {runThroughRecentImageCopier} from "./recentImageCopy.ts";
 import {consumeThroughUploadQuota} from "./uploadQuota.ts";
@@ -344,14 +343,26 @@ const buildUploadDependencies = (environment: Env): UploadDependencies =>
 
 	return {
 		consumeUploadQuota: (userId) => consumeThroughUploadQuota(environment.UPLOAD_QUOTA, userId),
-		deleteFromImgur: (deletehash) => deleteThroughImgurUploader(environment.IMGUR_UPLOADER, deletehash),
 		isModerator: createModeratorCheck((url) => fetch(url), environment.FIREBASE_DATABASE_URL),
-		newFallbackId: newFallbackImageId,
+		newImageId: newFallbackImageId,
 		now: () => Date.now(),
-		scheduleExpiry: (imageId, imgurDeletehash) =>
-			scheduleThroughUploadExpiry(environment.UPLOAD_EXPIRY, imageId, imgurDeletehash),
-		uploadToImgur: (bytes, contentType) =>
-			uploadThroughImgurUploader(environment.IMGUR_UPLOADER, bytes, contentType),
+		// Cloudflare Images does the resizing; the result is stored in R2, so each size is made once.
+		resize: async (bytes, size) =>
+		{
+			const resized = await environment.IMAGE_RESIZER.input(new Blob([bytes]).stream())
+				.transform(size)
+				.output(
+					{
+						format: "image/jpeg",
+						quality: 85,
+					},
+				);
+			return {
+				bytes: new Uint8Array(await resized.response().arrayBuffer()),
+				contentType: resized.contentType(),
+			};
+		},
+		scheduleExpiry: (imageId) => scheduleThroughUploadExpiry(environment.UPLOAD_EXPIRY, imageId, undefined),
 		verifyIdToken: (token) =>
 			verifyFirebaseIdToken(
 				token,

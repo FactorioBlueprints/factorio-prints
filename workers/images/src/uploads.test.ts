@@ -1,12 +1,11 @@
 import {describe, expect, it, vi} from "vite-plus/test";
 import {IdTokenRejection, type IdTokenVerification} from "./firebaseAuth.ts";
-import {ImgurFailure, type ImgurDeleteResult, type ImgurUploadResult} from "./imgurClient.ts";
 import {maximumImageBytes, maximumImageDimension} from "./imageValidation.ts";
-import {handleUploadRequest, type UploadDependencies} from "./uploads.ts";
+import {handleUploadRequest, type ResizedSize, type UploadDependencies} from "./uploads.ts";
 
 const ownerId = "firebase-user-id";
 const uploadedAt = 1_800_000_000_000;
-const fallbackId = "Fallback0123456789Ab";
+const imageId = "Fallback0123456789Ab";
 const siteOrigin = "https://factorioprints.com";
 
 const pngBytes = (width = 320, height = 240): Uint8Array =>
@@ -51,16 +50,9 @@ const accepted: IdTokenVerification =
 		userId: ownerId,
 	},
 };
-const imgurUploaded: ImgurUploadResult =
-{
-	ok: true,
-	id: "AbCdE12",
-	deletehash: "delete-hash",
-};
-
 interface DependencyOptions
 {
-	readonly imgur?: ImgurUploadResult | Error;
+	readonly resizeFails?: boolean;
 	readonly moderator?: boolean | Error;
 	readonly quotaAllows?: boolean;
 	readonly verification?: IdTokenVerification;
@@ -68,26 +60,24 @@ interface DependencyOptions
 
 const createDependencies = (options: DependencyOptions = {}) =>
 {
-	const imgur = options.imgur ?? imgurUploaded;
 	return {
-		deleteFromImgur: vi.fn(async (): Promise<ImgurDeleteResult> => (
-		{
-			ok: true,
-		})),
 		consumeUploadQuota: vi.fn(async () => options.quotaAllows ?? true),
 		isModerator: vi.fn(async () =>
 		{
 			if (options.moderator instanceof Error) throw options.moderator;
 			return options.moderator ?? false;
 		}),
-		newFallbackId: () => fallbackId,
+		newImageId: () => imageId,
 		now: () => uploadedAt,
-		scheduleExpiry: vi.fn(async () => {}),
-		uploadToImgur: vi.fn(async (): Promise<ImgurUploadResult> =>
+		resize: vi.fn(async (_bytes: Uint8Array, size: ResizedSize) =>
 		{
-			if (imgur instanceof Error) throw imgur;
-			return imgur;
+			if (options.resizeFails) throw new Error("Images unavailable");
+			return {
+				bytes: new TextEncoder().encode(`${size.fit} ${size.width}x${size.height}`),
+				contentType: "image/jpeg",
+			};
 		}),
+		scheduleExpiry: vi.fn(async () => {}),
 		verifyIdToken: vi.fn(async () => options.verification ?? accepted),
 	} satisfies UploadDependencies;
 };
@@ -248,7 +238,7 @@ describe("upload validation", () =>
 
 		expect(missing.status).toBe(401);
 		expect(rejected.status).toBe(401);
-		expect(dependencies.uploadToImgur).not.toHaveBeenCalled();
+		expect(dependencies.resize).not.toHaveBeenCalled();
 	});
 
 	it("requires a Content-Length within the limit before reading the body", async () =>
@@ -305,13 +295,13 @@ describe("upload validation", () =>
 
 		expect(notImage.status).toBe(415);
 		expect(tooWide.status).toBe(422);
-		expect(dependencies.uploadToImgur).not.toHaveBeenCalled();
+		expect(dependencies.resize).not.toHaveBeenCalled();
 	});
 });
 
 describe("upload hourly limit", () =>
 {
-	it("answers 429 once the user reaches the hourly limit, before calling Imgur", async () =>
+	it("answers 429 once the user reaches the hourly limit, before storing anything", async () =>
 	{
 		const {environment, put} = createEnvironment();
 		const dependencies = createDependencies(
@@ -324,7 +314,7 @@ describe("upload hourly limit", () =>
 
 		expect(response.status).toBe(429);
 		expect(dependencies.consumeUploadQuota).toHaveBeenCalledWith(ownerId);
-		expect(dependencies.uploadToImgur).not.toHaveBeenCalled();
+		expect(dependencies.resize).not.toHaveBeenCalled();
 		expect(put).not.toHaveBeenCalled();
 	});
 
@@ -342,7 +332,7 @@ describe("upload hourly limit", () =>
 
 		expect(response.status).toBe(201);
 		expect(dependencies.isModerator).toHaveBeenCalledWith(ownerId);
-		expect(dependencies.uploadToImgur).toHaveBeenCalled();
+		expect(dependencies.resize).toHaveBeenCalled();
 	});
 
 	it("does not look up moderators while the user is within the limit", async () =>
@@ -372,7 +362,7 @@ describe("upload hourly limit", () =>
 		const response = await handleUploadRequest(createRequest(), environment, dependencies);
 
 		expect(response.status).toBe(503);
-		expect(dependencies.uploadToImgur).not.toHaveBeenCalled();
+		expect(dependencies.resize).not.toHaveBeenCalled();
 	});
 
 	it("answers a readable 503 when the quota cannot be checked", async () =>
@@ -385,7 +375,7 @@ describe("upload hourly limit", () =>
 
 		expect(response.status).toBe(503);
 		expect(response.headers.get("access-control-allow-origin")).toBe(siteOrigin);
-		expect(dependencies.uploadToImgur).not.toHaveBeenCalled();
+		expect(dependencies.resize).not.toHaveBeenCalled();
 	});
 
 	it("does not count an upload that fails validation", async () =>
@@ -409,7 +399,7 @@ describe("upload hourly limit", () =>
 
 describe("upload storage", () =>
 {
-	it("stores the image in R2 under the id Imgur assigned", async () =>
+	it("stores the image and its two smaller sizes in R2 under an id of our own", async () =>
 	{
 		const {environment, put, writeDataPoint} = createEnvironment();
 		const dependencies = createDependencies();
@@ -426,134 +416,76 @@ describe("upload storage", () =>
 		);
 
 		expect(response.status).toBe(201);
-		expect(await response.json()).toEqual(
+		expect(await response.json()).toStrictEqual(
 			{
-				id: "AbCdE12",
+				id: imageId,
 				type: "image/png",
 			},
 		);
-		expect(dependencies.uploadToImgur).toHaveBeenCalledWith(bytes, "image/png");
-		expect(put).toHaveBeenCalledWith(
-			"legacy-imgur/AbCdE12/original",
-			bytes,
+		const resizedMetadata =
+		{
+			httpMetadata:
 			{
-				httpMetadata:
+				cacheControl: "public, max-age=31536000, immutable",
+				contentType: "image/jpeg",
+			},
+		};
+		expect(put.mock.calls).toStrictEqual([
+			[
+				`legacy-imgur/${imageId}/original`,
+				bytes,
 				{
-					cacheControl: "public, max-age=31536000, immutable",
-					contentType: "image/png",
-				},
-				customMetadata: expect.objectContaining(
+					httpMetadata:
+					{
+						cacheControl: "public, max-age=31536000, immutable",
+						contentType: "image/png",
+					},
+					customMetadata:
 					{
 						height: "240",
-						imgurDeletehash: "delete-hash",
 						origin: "upload",
 						ownerId,
+						sha256: expect.stringMatching(/^[0-9a-f]{64}$/),
 						uploadedAt: new Date(uploadedAt).toISOString(),
 						width: "320",
 					},
-				),
-				sha256: expect.stringMatching(/^[0-9a-f]{64}$/),
-			},
-		);
-		expect(writeDataPoint).toHaveBeenCalledWith(
-			expect.objectContaining(
-				{
-					blobs: ["accepted", "imgur", "png", ownerId],
+					sha256: expect.stringMatching(/^[0-9a-f]{64}$/),
 				},
-			),
-		);
-	});
-
-	it("schedules the upload to expire unless a blueprint uses it", async () =>
-	{
-		const {environment} = createEnvironment();
-		const dependencies = createDependencies();
-
-		await handleUploadRequest(createRequest(), environment, dependencies);
-
-		expect(dependencies.scheduleExpiry).toHaveBeenCalledWith("AbCdE12", "delete-hash");
-	});
-
-	it("schedules a fallback-id upload to expire with no Imgur copy to delete", async () =>
-	{
-		const {environment} = createEnvironment();
-		const dependencies = createDependencies(
-			{
-				imgur:
+			],
+			[`legacy-imgur/${imageId}/thumbnail`, new TextEncoder().encode("cover 160x160"), resizedMetadata],
+			[`legacy-imgur/${imageId}/large`, new TextEncoder().encode("scale-down 640x640"), resizedMetadata],
+		]);
+		expect(dependencies.scheduleExpiry.mock.calls).toStrictEqual([[imageId]]);
+		expect(writeDataPoint.mock.calls).toStrictEqual([
+			[
 				{
-					ok: false,
-					reason: ImgurFailure.Unavailable,
-					detail: "upload returned 503",
+					blobs: ["accepted", "r2", "png", ownerId],
+					doubles: [bytes.length],
+					indexes: ["factorio-prints-image-upload"],
 				},
-			},
-		);
-
-		await handleUploadRequest(createRequest(), environment, dependencies);
-
-		expect(dependencies.scheduleExpiry).toHaveBeenCalledWith(fallbackId, undefined);
+			],
+		]);
 	});
 
-	it("falls back to an R2-only id when Imgur fails", async () =>
+	it("accepts the upload with only the original when the smaller sizes cannot be made", async () =>
 	{
 		const {environment, put, writeDataPoint} = createEnvironment();
 		const dependencies = createDependencies(
 			{
-				imgur:
-				{
-					ok: false,
-					reason: ImgurFailure.Unauthorized,
-					detail: "token refresh returned 400",
-				},
+				resizeFails: true,
 			},
 		);
 
 		const response = await handleUploadRequest(createRequest(), environment, dependencies);
 
 		expect(response.status).toBe(201);
-		expect(await response.json()).toEqual(
-			{
-				id: fallbackId,
-				type: "image/png",
-			},
-		);
-		const [key, , options] = put.mock.calls[0] as [string, Uint8Array, R2PutOptions];
-		expect(key).toBe(`legacy-imgur/${fallbackId}/original`);
-		expect(options.customMetadata).toMatchObject(
-			{
-				imgurFailure: "unauthorized",
-				origin: "upload",
-			},
-		);
-		expect(options.customMetadata).not.toHaveProperty("imgurDeletehash");
-		expect(writeDataPoint).toHaveBeenCalledWith(
-			expect.objectContaining(
-				{
-					blobs: ["accepted", "fallback:unauthorized", "png", ownerId],
-				},
-			),
-		);
+		expect(put.mock.calls.map(([key]) => key)).toStrictEqual([`legacy-imgur/${imageId}/original`]);
+		expect(writeDataPoint.mock.calls.map(([point]) => point.blobs)).toStrictEqual([
+			["accepted", "r2:no-thumbnail-large", "png", ownerId],
+		]);
 	});
 
-	it("falls back when the Imgur uploader cannot be reached at all", async () =>
-	{
-		const {environment} = createEnvironment();
-		const dependencies = createDependencies(
-			{
-				imgur: new Error("Durable Object unavailable"),
-			},
-		);
-
-		const response = await handleUploadRequest(createRequest(), environment, dependencies);
-
-		expect(await response.json()).toEqual(
-			{
-				id: fallbackId,
-				type: "image/png",
-			},
-		);
-	});
-
-	it("deletes the Imgur copy when the R2 write fails, so the two never disagree", async () =>
+	it("answers 503 and makes no smaller sizes when R2 cannot store the original", async () =>
 	{
 		const {environment} = createEnvironment(vi.fn().mockRejectedValue(new Error("R2 down")));
 		const dependencies = createDependencies();
@@ -561,26 +493,7 @@ describe("upload storage", () =>
 		const response = await handleUploadRequest(createRequest(), environment, dependencies);
 
 		expect(response.status).toBe(503);
-		expect(dependencies.deleteFromImgur).toHaveBeenCalledWith("delete-hash");
-	});
-
-	it("answers 503 when R2 fails after an Imgur failure too", async () =>
-	{
-		const {environment} = createEnvironment(vi.fn().mockRejectedValue(new Error("R2 down")));
-		const dependencies = createDependencies(
-			{
-				imgur:
-				{
-					ok: false,
-					reason: ImgurFailure.Unavailable,
-					detail: "upload returned 503",
-				},
-			},
-		);
-
-		const response = await handleUploadRequest(createRequest(), environment, dependencies);
-
-		expect(response.status).toBe(503);
-		expect(dependencies.deleteFromImgur).not.toHaveBeenCalled();
+		expect(dependencies.resize).not.toHaveBeenCalled();
+		expect(dependencies.scheduleExpiry).not.toHaveBeenCalled();
 	});
 });

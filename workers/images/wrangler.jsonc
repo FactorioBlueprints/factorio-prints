@@ -25,6 +25,11 @@
 			"bucket_name": "factorio-prints-images",
 		},
 	],
+	// Makes the thumbnail and large sizes of an upload.
+	"images":
+	{
+		"binding": "IMAGE_RESIZER",
+	},
 	"analytics_engine_datasets": [
 		{
 			"binding": "IMAGE_GATEWAY_METRICS",
@@ -105,6 +110,10 @@
 					"bucket_name": "factorio-prints-images",
 				},
 			],
+			"images":
+			{
+				"binding": "IMAGE_RESIZER",
+			},
 			"analytics_engine_datasets": [
 				{
 					"binding": "IMAGE_GATEWAY_METRICS",
