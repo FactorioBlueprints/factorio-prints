@@ -273,7 +273,7 @@ describe("useCreateBlueprint", () =>
 			expect.objectContaining(
 				{
 					"/blueprintsPrivate/newBlueprint123/imageUrl": expect.stringMatching(
-						/\/legacy-imgur\/Fallback0123456789Ab\/original\.png$/,
+						/\/i\/Fallback0123456789Ab\/original\.png$/,
 					),
 				},
 			),

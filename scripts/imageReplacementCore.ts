@@ -361,7 +361,7 @@ export const gatewayImageUrl = (
 	type: string,
 	// The values of src/helpers/buildImageUrl.ts's ImageVariant.
 	variant: "original" | "large" | "thumbnail",
-): string => `${gatewayOrigin}/legacy-imgur/${imageId}/${variant}.${imageExtensions[type] ?? "png"}`;
+): string => `${gatewayOrigin}/i/${imageId}/${variant}.${imageExtensions[type] ?? "png"}`;
 
 export interface ReplacementObservation
 {

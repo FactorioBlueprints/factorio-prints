@@ -1414,8 +1414,8 @@ describe("replacement audit", () =>
 			),
 		).toEqual([
 			`Firebase holds authorPick, not ${longImageId}`,
-			`${gatewayOrigin}/legacy-imgur/${longImageId}/original.png returned 404`,
-			`${gatewayOrigin}/legacy-imgur/${longImageId}/thumbnail.png returned 502`,
+			`${gatewayOrigin}/i/${longImageId}/original.png returned 404`,
+			`${gatewayOrigin}/i/${longImageId}/thumbnail.png returned 502`,
 		]);
 		expect(
 			auditReplacement(

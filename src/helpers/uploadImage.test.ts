@@ -180,7 +180,7 @@ describe("imageSourceUrl", () =>
 				},
 				gatewayOrigin,
 			),
-		).toBe(`${gatewayOrigin}/legacy-imgur/Fallback0123456789Ab/original.jpeg`);
+		).toBe(`${gatewayOrigin}/i/Fallback0123456789Ab/original.jpeg`);
 	});
 });
 

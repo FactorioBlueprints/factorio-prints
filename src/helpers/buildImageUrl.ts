@@ -53,20 +53,21 @@ export const resolveImageGatewayOrigin = (environment: ImageGatewayEnvironment):
 	return parsedOrigin.origin;
 };
 
+// The image Worker also still answers /legacy-imgur/<id>/<size>.<extension>, the address this built before.
 const buildImageUrl = (
-	imgurId: string,
-	imgurType: string,
+	imageId: string,
+	imageType: string,
 	variant: ImageVariant,
 	gatewayOrigin = resolveImageGatewayOrigin(import.meta.env),
 ): string =>
 {
-	if (!imgurId)
+	if (!imageId)
 	{
 		return placeholderImageUrl;
 	}
 
-	const extension = imageExtensions[imgurType] ?? "png";
-	return `${gatewayOrigin}/legacy-imgur/${imgurId}/${variant}.${extension}`;
+	const extension = imageExtensions[imageType] ?? "png";
+	return `${gatewayOrigin}/i/${imageId}/${variant}.${extension}`;
 };
 
 export default buildImageUrl;

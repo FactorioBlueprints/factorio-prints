@@ -64,10 +64,10 @@ describe("buildImageUrl", () =>
 			buildImageUrl("alice100", "image/jpg", ImageVariant.Large, gatewayOrigin),
 			buildImageUrl("alice100", "image/gif", ImageVariant.Original, gatewayOrigin),
 		]).toStrictEqual([
-			"https://images.example.com/legacy-imgur/alice100/original.png",
-			"https://images.example.com/legacy-imgur/alice100/thumbnail.jpeg",
-			"https://images.example.com/legacy-imgur/alice100/large.jpg",
-			"https://images.example.com/legacy-imgur/alice100/original.gif",
+			"https://images.example.com/i/alice100/original.png",
+			"https://images.example.com/i/alice100/thumbnail.jpeg",
+			"https://images.example.com/i/alice100/large.jpg",
+			"https://images.example.com/i/alice100/original.gif",
 		]);
 	});
 
@@ -77,10 +77,6 @@ describe("buildImageUrl", () =>
 			buildImageUrl("", "image/png", ImageVariant.Thumbnail, ""),
 			buildImageUrl("alice100", "", ImageVariant.Thumbnail, ""),
 			buildImageUrl("alice100", "image/webp", ImageVariant.Large, ""),
-		]).toStrictEqual([
-			"/icons/entity-unknown.png",
-			"/legacy-imgur/alice100/thumbnail.png",
-			"/legacy-imgur/alice100/large.png",
-		]);
+		]).toStrictEqual(["/icons/entity-unknown.png", "/i/alice100/thumbnail.png", "/i/alice100/large.png"]);
 	});
 });

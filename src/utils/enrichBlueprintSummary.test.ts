@@ -16,7 +16,7 @@ describe("enrichBlueprintSummary", () =>
 		// Set up mock implementations
 		mockedBuildImageUrl.mockImplementation((imgurId, imgurType, variant) =>
 		{
-			return `https://images.example.com/legacy-imgur/${imgurId}/${variant}.${imgurType.split("/")[1] || "png"}`;
+			return `https://images.example.com/i/${imgurId}/${variant}.${imgurType.split("/")[1] || "png"}`;
 		});
 	});
 
@@ -58,7 +58,7 @@ describe("enrichBlueprintSummary", () =>
 		const result = enrichBlueprintSummary(mockData, mockBlueprintId);
 		expect(mockedBuildImageUrl).toHaveBeenCalledWith("abc123", "image/png", ImageVariant.Thumbnail);
 		expect(result).not.toBeNull();
-		expect(result!.thumbnail).toBe("https://images.example.com/legacy-imgur/abc123/thumbnail.png");
+		expect(result!.thumbnail).toBe("https://images.example.com/i/abc123/thumbnail.png");
 	});
 
 	it("should handle missing imgurType by defaulting to image/png", () =>
