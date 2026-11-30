@@ -6,7 +6,7 @@ import Card from 'react-bootstrap/Card';
 import OverlayTrigger from 'react-bootstrap/OverlayTrigger';
 import Tooltip from 'react-bootstrap/Tooltip';
 import NoAvailableImage from '../gif/No_available_image.gif';
-
+import {blueprintImage} from '../helpers/blueprintImage';
 import buildImageUrl from '../helpers/buildImageUrl';
 import useAuthored from '../hooks/useAuthored';
 import useFavorites from '../hooks/useFavorites';
@@ -18,7 +18,8 @@ interface FactorioPrintsThumbnailProps {
 }
 
 function FactorioPrintsThumbnail({blueprintSummary}: FactorioPrintsThumbnailProps) {
-	const {key, title, image, voteSummary} = blueprintSummary;
+	const {key, title, voteSummary} = blueprintSummary;
+	const image = blueprintImage(blueprintSummary);
 	const numberOfUpvotes = voteSummary?.numberOfUpvotes;
 	const queryClient = useQueryClient();
 	if (voteSummary === undefined) {

@@ -1,5 +1,6 @@
 import Image from 'react-bootstrap/Image';
 
+import {blueprintImage} from '../../helpers/blueprintImage';
 import buildImageUrl from '../../helpers/buildImageUrl';
 import useBlueprint from '../../hooks/useBlueprint';
 
@@ -9,7 +10,7 @@ interface ImgurThumbnailProps {
 
 function ImgurThumbnail({blueprintKey}: ImgurThumbnailProps) {
 	const result = useBlueprint(blueprintKey);
-	const image = result.data?.data?.image;
+	const image = blueprintImage(result.data?.data);
 
 	if (!image) {
 		return <div className="border-warning">{'Error loading imgur image.'}</div>;

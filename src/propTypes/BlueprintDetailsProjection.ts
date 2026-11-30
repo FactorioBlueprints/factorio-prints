@@ -1,3 +1,4 @@
+import type {LegacyImgurImage} from '../helpers/blueprintImage';
 import type {BlueprintGameData} from './BlueprintGameDataProjection';
 import type {BlueprintVersion} from './BlueprintVersionProjection';
 import type {ImageProjection} from './ImageProjection';
@@ -28,7 +29,9 @@ export interface BlueprintDetails {
 	createdOn: string;
 	lastUpdatedById: string;
 	author: BlueprintDetailsAuthor;
-	image: ImageProjection;
+	// One or the other, depending on whether the server has renamed it yet; read it with blueprintImage().
+	image?: ImageProjection;
+	imgurImage?: LegacyImgurImage;
 	tags: BlueprintDetailsTag[];
 	gameData?: BlueprintGameData;
 	version: BlueprintVersion;
