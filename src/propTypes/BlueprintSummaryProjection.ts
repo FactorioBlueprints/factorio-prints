@@ -1,4 +1,4 @@
-import type {ImgurImageSummary} from './ImgurImageSummaryProjection';
+import type {ImageSummaryProjection} from './ImageSummaryProjection';
 
 export interface VoteSummary {
 	numberOfUpvotes?: number;
@@ -9,6 +9,6 @@ export interface BlueprintSummary {
 	title: string;
 	numberOfUpvotes?: number;
 	voteSummary?: VoteSummary;
-	imgurImage: ImgurImageSummary;
+	image: ImageSummaryProjection;
 	systemFrom?: string;
 }

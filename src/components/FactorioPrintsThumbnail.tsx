@@ -18,7 +18,7 @@ interface FactorioPrintsThumbnailProps {
 }
 
 function FactorioPrintsThumbnail({blueprintSummary}: FactorioPrintsThumbnailProps) {
-	const {key, title, imgurImage, voteSummary} = blueprintSummary;
+	const {key, title, image, voteSummary} = blueprintSummary;
 	const numberOfUpvotes = voteSummary?.numberOfUpvotes;
 	const queryClient = useQueryClient();
 	if (voteSummary === undefined) {
@@ -33,7 +33,7 @@ function FactorioPrintsThumbnail({blueprintSummary}: FactorioPrintsThumbnailProp
 	const favorite = isSuccess && data.includes(key);
 
 	const tooltip = <Tooltip>{title}</Tooltip>;
-	const imageUrl = imgurImage ? buildImageUrl(imgurImage.imgurId, imgurImage.imgurType, 'b') : NoAvailableImage;
+	const imageUrl = image ? buildImageUrl(image.id, image.contentType, 'b') : NoAvailableImage;
 
 	const mineStyle = mine ? 'text-warning' : 'text-default';
 	const favoriteStyle = favorite ? 'text-warning' : 'text-default';

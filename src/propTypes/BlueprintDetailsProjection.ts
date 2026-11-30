@@ -1,6 +1,6 @@
 import type {BlueprintGameData} from './BlueprintGameDataProjection';
 import type {BlueprintVersion} from './BlueprintVersionProjection';
-import type {ImgurImage} from './ImgurImageProjection';
+import type {ImageProjection} from './ImageProjection';
 
 export interface BlueprintDetailsAuthor {
 	userId: string;
@@ -28,7 +28,7 @@ export interface BlueprintDetails {
 	createdOn: string;
 	lastUpdatedById: string;
 	author: BlueprintDetailsAuthor;
-	imgurImage: ImgurImage;
+	image: ImageProjection;
 	tags: BlueprintDetailsTag[];
 	gameData?: BlueprintGameData;
 	version: BlueprintVersion;

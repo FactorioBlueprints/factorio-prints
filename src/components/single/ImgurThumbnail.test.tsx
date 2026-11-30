@@ -2,7 +2,7 @@ import {render, screen} from '@testing-library/react';
 import ImgurThumbnail from './ImgurThumbnail';
 
 jest.mock('../../hooks/useBlueprint', () => () => ({
-	data: {data: {imgurImage: {imgurId: 'alice10', imgurType: 'image/jpeg'}}},
+	data: {data: {image: {id: 'alice10', contentType: 'image/jpeg'}}},
 }));
 
 describe('ImgurThumbnail', () => {
