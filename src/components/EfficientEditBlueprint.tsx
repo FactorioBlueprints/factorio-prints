@@ -44,7 +44,7 @@ import useBlueprintStringSha from '../hooks/useBlueprintStringSha';
 import useIsModerator from '../hooks/useIsModerator';
 import useTagOptions, {type TagOption} from '../hooks/useTagOptions';
 import type {BlueprintDetailsTag} from '../propTypes/BlueprintDetailsProjection';
-import type {ImgurImage} from '../propTypes/ImgurImageProjection';
+import type {ImageProjection} from '../propTypes/ImageProjection';
 import ErrorFallback, {reportErrorToSentry} from './ErrorFallback';
 import BlueprintStringControl from './edit/BlueprintStringControl';
 
@@ -71,7 +71,7 @@ interface BlueprintData {
 	key?: string;
 	title: string;
 	descriptionMarkdown: string;
-	imgurImage?: ImgurImage;
+	image?: ImageProjection;
 	tags: BlueprintDetailsTag[];
 	author: BlueprintAuthor;
 	version: BlueprintVersion;
@@ -90,9 +90,9 @@ interface EditBlueprintParams {
 }
 
 interface ImgurUploadResponse {
-	imgurId: string;
-	deleteHash: string;
-	imgurType: string;
+	id: string;
+	imgurDeleteHash: string;
+	contentType: string;
 	height: number;
 	width: number;
 }
@@ -339,37 +339,37 @@ function EfficientEditBlueprint() {
 
 		const json = await response.json();
 		const data = json.data;
-		const imgurImage: ImgurUploadResponse = {
-			imgurId: data.id,
-			deleteHash: data.deletehash,
-			imgurType: data.type,
+		const image: ImgurUploadResponse = {
+			id: data.id,
+			imgurDeleteHash: data.deletehash,
+			contentType: data.type,
 			height: data.height,
 			width: data.width,
 		};
-		return imgurImage;
+		return image;
 	}
 
 	async function getImage(): Promise<{
-		imgurImage: ImgurImage | ImgurUploadResponse | undefined;
+		image: ImageProjection | ImgurUploadResponse | undefined;
 		firebaseImageUrl: string | null | undefined;
 	}> {
 		const [file] = acceptedFiles;
 		if (!file) {
 			console.log({blueprint});
-			return {imgurImage: blueprint?.imgurImage, firebaseImageUrl: undefined};
+			return {image: blueprint?.image, firebaseImageUrl: undefined};
 		}
 
 		try {
 			const firebaseImageUrl = await uploadFirebaseImage();
-			const imgurImage = await uploadImgurImage();
-			console.log({imgurImage});
-			return {imgurImage: imgurImage ?? undefined, firebaseImageUrl};
+			const image = await uploadImgurImage();
+			console.log({image});
+			return {image: image ?? undefined, firebaseImageUrl};
 		} catch (error) {
 			console.log({error});
 			const message = error instanceof Error ? error.message : `${error}`;
 			console.log({message});
 			setSubmissionErrors([message]);
-			return {imgurImage: undefined, firebaseImageUrl: undefined};
+			return {image: undefined, firebaseImageUrl: undefined};
 		}
 	}
 
@@ -389,13 +389,13 @@ function EfficientEditBlueprint() {
 
 		const [file] = acceptedFiles;
 		if (file) {
-			const {imgurImage, firebaseImageUrl} = await getImage();
-			if (!(imgurImage && firebaseImageUrl)) {
-				console.log({imgurImage, firebaseImageUrl});
+			const {image, firebaseImageUrl} = await getImage();
+			if (!(image && firebaseImageUrl)) {
+				console.log({image, firebaseImageUrl});
 				return;
 			}
 
-			newBlueprint.imgurImage = imgurImage;
+			newBlueprint.image = image;
 			newBlueprint.privateData = {
 				fileName: file.name,
 				thumbnailData: thumbnailData ?? '',
@@ -543,13 +543,13 @@ function EfficientEditBlueprint() {
 			return null;
 		}
 
-		const imgurImage = blueprint.imgurImage;
-		if (imgurImage === undefined) {
+		const image = blueprint.image;
+		if (image === undefined) {
 			return null;
 		}
 
-		const {imgurId, imgurType} = imgurImage;
-		const thumbnail = buildImageUrl(imgurId, imgurType, 'b');
+		const {id, contentType} = image;
+		const thumbnail = buildImageUrl(id, contentType, 'b');
 
 		return (
 			<Form.Group as={Row}>

@@ -9,16 +9,16 @@ interface ImgurThumbnailProps {
 
 function ImgurThumbnail({blueprintKey}: ImgurThumbnailProps) {
 	const result = useBlueprint(blueprintKey);
-	const imgurImage = result.data?.data?.imgurImage;
+	const image = result.data?.data?.image;
 
-	if (!imgurImage) {
+	if (!image) {
 		return <div className="border-warning">{'Error loading imgur image.'}</div>;
 	}
 
-	const thumbnail = buildImageUrl(imgurImage.imgurId, imgurImage.imgurType, 'l');
+	const thumbnail = buildImageUrl(image.id, image.contentType, 'l');
 	return (
 		<a
-			href={buildImageUrl(imgurImage.imgurId, imgurImage.imgurType, '')}
+			href={buildImageUrl(image.id, image.contentType, '')}
 			target="_blank"
 			rel="noopener noreferrer"
 		>

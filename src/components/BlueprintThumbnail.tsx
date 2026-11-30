@@ -20,7 +20,7 @@ interface BlueprintThumbnailProps {
 	blueprintSummary: BlueprintSummary;
 }
 
-function BlueprintThumbnail({blueprintSummary: {key, title, imgurImage, voteSummary}}: BlueprintThumbnailProps) {
+function BlueprintThumbnail({blueprintSummary: {key, title, image, voteSummary}}: BlueprintThumbnailProps) {
 	const numberOfUpvotes = voteSummary?.numberOfUpvotes;
 
 	const queryClient = useQueryClient();
@@ -36,7 +36,7 @@ function BlueprintThumbnail({blueprintSummary: {key, title, imgurImage, voteSumm
 	const favorite = isSuccess && data.includes(key);
 
 	const tooltip = <Tooltip>{title}</Tooltip>;
-	const imageUrl = imgurImage ? buildImageUrl(imgurImage.imgurId, imgurImage.imgurType, 'b') : NoAvailableImage;
+	const imageUrl = image ? buildImageUrl(image.id, image.contentType, 'b') : NoAvailableImage;
 
 	const mineStyle = mine ? 'text-warning' : 'text-default';
 	const favoriteStyle = favorite ? 'text-warning' : 'text-default';
