@@ -49,14 +49,7 @@ describe("expireUpload", () =>
 
 		expect(outcome).toBe("deleted");
 		expect(dependencies.deleteFromImgur).toHaveBeenCalledWith("hash");
-		expect(deleted).toEqual([
-			"images/AbCdE12/original",
-			"images/AbCdE12/thumbnail",
-			"images/AbCdE12/large",
-			"legacy-imgur/AbCdE12/original",
-			"legacy-imgur/AbCdE12/thumbnail",
-			"legacy-imgur/AbCdE12/large",
-		]);
+		expect(deleted).toEqual(["images/AbCdE12/original", "images/AbCdE12/thumbnail", "images/AbCdE12/large"]);
 	});
 
 	it("keeps an upload a blueprint uses", async () =>

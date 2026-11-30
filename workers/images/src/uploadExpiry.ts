@@ -1,4 +1,4 @@
-import {imageSizes, storagePrefixes} from "./imageKeys.ts";
+import {imageKey, imageSizes} from "./imageKeys.ts";
 import type {ImgurDeleteResult} from "./imgurClient.ts";
 import {deleteThroughImgurUploader} from "./imgurUploader.ts";
 
@@ -68,10 +68,7 @@ export const expireUpload = async (upload: PendingUpload, dependencies: ExpiryDe
 			return "retry";
 		}
 	}
-	// An upload from before the images/ prefix existed is under the older one.
-	await dependencies.deleteObjects(
-		storagePrefixes.flatMap((prefix) => imageSizes.map((size) => `${prefix}/${upload.imageId}/${size}`)),
-	);
+	await dependencies.deleteObjects(imageSizes.map((size) => imageKey(upload.imageId, size)));
 	return "deleted";
 };
 

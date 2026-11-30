@@ -71,7 +71,6 @@ const createEnvironment = (storedObject: R2ObjectBody | null): TestEnvironment =
 			{
 				writeDataPoint,
 			},
-			IMAGE_PREFIX_MIGRATION: {} as Env["IMAGE_PREFIX_MIGRATION"],
 			IMAGE_RESIZER: {} as Env["IMAGE_RESIZER"],
 			IMGUR_UPLOADER: {} as Env["IMGUR_UPLOADER"],
 			LEGACY_R2_READS_ENABLED: "true",
@@ -233,13 +232,8 @@ describe("handleImageRequest", () =>
 		);
 		expect(get.mock.calls).toStrictEqual(
 			variant === "original"
-				? [["images/alice100/original"], ["legacy-imgur/alice100/original"]]
-				: [
-						[`images/alice100/${variant}`],
-						[`legacy-imgur/alice100/${variant}`],
-						["images/alice100/original"],
-						["legacy-imgur/alice100/original"],
-					],
+				? [["images/alice100/original"]]
+				: [[`images/alice100/${variant}`], ["images/alice100/original"]],
 		);
 		expect(writeDataPoint.mock.calls).toStrictEqual([
 			[
@@ -502,7 +496,7 @@ describe("fallback-id images", () =>
 
 	it("serves the original when R2 holds no resized version, since Imgur never made one", async () =>
 	{
-		const {environment, get} = environmentWith([`legacy-imgur/${fallbackId}/original`]);
+		const {environment, get} = environmentWith([`images/${fallbackId}/original`]);
 
 		const response = await handleImageRequest(
 			new Request(`https://images.example.com/legacy-imgur/${fallbackId}/thumbnail.png`),
@@ -510,12 +504,7 @@ describe("fallback-id images", () =>
 		);
 
 		expect(response.status).toBe(200);
-		expect(get.mock.calls).toStrictEqual([
-			[`images/${fallbackId}/thumbnail`],
-			[`legacy-imgur/${fallbackId}/thumbnail`],
-			[`images/${fallbackId}/original`],
-			[`legacy-imgur/${fallbackId}/original`],
-		]);
+		expect(get.mock.calls).toStrictEqual([[`images/${fallbackId}/thumbnail`], [`images/${fallbackId}/original`]]);
 	});
 
 	it("answers 404 instead of redirecting to Imgur when R2 has nothing", async () =>
@@ -533,7 +522,7 @@ describe("fallback-id images", () =>
 
 	it("keeps serving from R2 while the all-Imgur rollback switch is on", async () =>
 	{
-		const {environment} = environmentWith([`legacy-imgur/${fallbackId}/original`], "false");
+		const {environment} = environmentWith([`images/${fallbackId}/original`], "false");
 
 		const response = await handleImageRequest(
 			new Request(`https://images.example.com/legacy-imgur/${fallbackId}/original.png`),
@@ -545,7 +534,7 @@ describe("fallback-id images", () =>
 
 	it("answers HEAD from R2 with the original's metadata too", async () =>
 	{
-		const {environment} = environmentWith([`legacy-imgur/${fallbackId}/original`]);
+		const {environment} = environmentWith([`images/${fallbackId}/original`]);
 
 		const response = await handleImageRequest(
 			new Request(
@@ -593,7 +582,7 @@ describe("fresh uploads", () =>
 		{
 			const {environment, get, writeDataPoint} = environmentWith(
 				{
-					"legacy-imgur/alice10/original":
+					"images/alice10/original":
 					{
 						origin: "upload",
 					},
@@ -619,12 +608,7 @@ describe("fresh uploads", () =>
 					status: 200,
 				},
 			);
-			expect(get.mock.calls).toStrictEqual([
-				[`images/alice10/${variant}`],
-				[`legacy-imgur/alice10/${variant}`],
-				["images/alice10/original"],
-				["legacy-imgur/alice10/original"],
-			]);
+			expect(get.mock.calls).toStrictEqual([[`images/alice10/${variant}`], ["images/alice10/original"]]);
 			expect(writeDataPoint.mock.calls).toStrictEqual([
 				[
 					{
@@ -641,7 +625,7 @@ describe("fresh uploads", () =>
 	{
 		const {environment, head} = environmentWith(
 			{
-				"legacy-imgur/alice10/original":
+				"images/alice10/original":
 				{
 					origin: "upload",
 				},
@@ -660,19 +644,14 @@ describe("fresh uploads", () =>
 
 		expect(response.status).toBe(200);
 		expect(response.headers.get("cache-control")).toBe("public, max-age=300");
-		expect(head.mock.calls).toStrictEqual([
-			["images/alice10/large"],
-			["legacy-imgur/alice10/large"],
-			["images/alice10/original"],
-			["legacy-imgur/alice10/original"],
-		]);
+		expect(head.mock.calls).toStrictEqual([["images/alice10/large"], ["images/alice10/original"]]);
 	});
 
 	it("still redirects to Imgur when the original came from Imgur rather than an upload", async () =>
 	{
 		const {environment} = environmentWith(
 			{
-				"legacy-imgur/alice10/original":
+				"images/alice10/original":
 				{
 					"source-provider": "imgur",
 				},
@@ -691,7 +670,7 @@ describe("fresh uploads", () =>
 
 describe("scheduled image copy", () =>
 {
-	it("hands each Cron Trigger run to the recent image copier and keeps the one-time prefix copy going", async () =>
+	it("hands each Cron Trigger run to the recent image copier", async () =>
 	{
 		const stubFetch = vi.fn(async () =>
 			Response.json(
@@ -711,7 +690,6 @@ describe("scheduled image copy", () =>
 				fetch: stubFetch,
 			}),
 		};
-		const migrationFetch = vi.fn(async () => Response.json({}));
 		const {environment} = createEnvironment(null);
 		const waited: Array<Promise<unknown>> = [];
 
@@ -723,14 +701,6 @@ describe("scheduled image copy", () =>
 			} as ScheduledController,
 			{
 				...environment,
-				IMAGE_PREFIX_MIGRATION:
-				{
-					idFromName: (name: string) => name,
-					get: () => (
-					{
-						fetch: migrationFetch,
-					}),
-				} as unknown as Env["IMAGE_PREFIX_MIGRATION"],
 				RECENT_IMAGE_COPIER:
 				{
 					jurisdiction: () => usNamespace,
@@ -748,6 +718,5 @@ describe("scheduled image copy", () =>
 				method: "POST",
 			},
 		);
-		expect(migrationFetch.mock.calls).toStrictEqual([["https://image-prefix-migration/start"]]);
 	});
 });

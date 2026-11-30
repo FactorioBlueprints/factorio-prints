@@ -1,5 +1,5 @@
 import {isFallbackImageId} from "./imageIds.ts";
-import {imageKey, imageSizes, legacyImagePrefix} from "./imageKeys.ts";
+import {imageKey, imageSizes} from "./imageKeys.ts";
 import {inspectImageBytes} from "./imageValidation.ts";
 
 // Blueprints saved with a pasted Imgur link never pass through this Worker, so their images reach
@@ -119,9 +119,7 @@ export const copyRecentImages = async (dependencies: RecentImageCopyDependencies
 		for (const variant of imageSizes)
 		{
 			const key = imageKey(image.id, variant);
-			// A copy made before the images/ prefix existed counts until the one-time move has reached it.
 			if (await dependencies.exists(key)) continue;
-			if (await dependencies.exists(`${legacyImagePrefix}/${image.id}/${variant}`)) continue;
 
 			const sourceUrls = (mediaTypeExtensions[image.type] ?? []).map(
 				(extension) => `https://i.imgur.com/${image.id}${variantSuffixes[variant]}.${extension}`,

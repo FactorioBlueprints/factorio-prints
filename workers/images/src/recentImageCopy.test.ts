@@ -170,7 +170,7 @@ describe("copyRecentImages", () =>
 						type: "image/jpeg",
 					},
 				],
-				existing: ["legacy-imgur/gone123/thumbnail", "legacy-imgur/gone123/large"],
+				existing: ["images/gone123/thumbnail", "images/gone123/large"],
 				imgur:
 				{
 					"https://i.imgur.com/gone123.jpeg": new Response(
@@ -210,7 +210,7 @@ describe("copyRecentImages", () =>
 						type: "image/png",
 					},
 				],
-				existing: ["legacy-imgur/mixed12/thumbnail", "legacy-imgur/mixed12/large"],
+				existing: ["images/mixed12/thumbnail", "images/mixed12/large"],
 				imgur:
 				{
 					"https://i.imgur.com/mixed12.png": imageResponse(jpegBytes, "image/png"),

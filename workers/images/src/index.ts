@@ -1,9 +1,8 @@
-import {storagePrefixes} from "./imageKeys.ts";
+import {imageKey} from "./imageKeys.ts";
 import {verifyFirebaseIdToken} from "./firebaseAuth.ts";
 import {createGooglePublicKeyProvider} from "./googlePublicKeys.ts";
 import {isFallbackImageId, newFallbackImageId} from "./imageIds.ts";
 import {createModeratorCheck} from "./moderators.ts";
-import {startThroughImagePrefixMigration} from "./prefixMigration.ts";
 import {runThroughRecentImageCopier} from "./recentImageCopy.ts";
 import {consumeThroughUploadQuota} from "./uploadQuota.ts";
 import {scheduleThroughUploadExpiry} from "./uploadExpiry.ts";
@@ -76,8 +75,7 @@ const parseImageRequestPath = (pathname: string): ImageRequestPath | null =>
 	};
 };
 
-// Reads one size of an image. Objects stored before the images/ prefix existed are under legacy-imgur/ until the
-// one-time copy in prefixMigration.ts has moved them all, so that prefix is tried second.
+// Reads one size of an image.
 const readStored = async (
 	request: Request,
 	environment: Env,
@@ -85,14 +83,8 @@ const readStored = async (
 	variant: ImageVariant,
 ): Promise<R2Object | R2ObjectBody | null> =>
 {
-	for (const prefix of storagePrefixes)
-	{
-		const key = `${prefix}/${imageId}/${variant}`;
-		const object =
-			request.method === "HEAD" ? await environment.IMAGES.head(key) : await environment.IMAGES.get(key);
-		if (object) return object;
-	}
-	return null;
+	const key = imageKey(imageId, variant);
+	return request.method === "HEAD" ? environment.IMAGES.head(key) : environment.IMAGES.get(key);
 };
 
 const bodyOf = (request: Request, object: R2Object | R2ObjectBody): ReadableStream | null =>
@@ -406,12 +398,10 @@ export default
 	scheduled: async (_controller, environment, context) =>
 	{
 		context.waitUntil(runThroughRecentImageCopier(environment.RECENT_IMAGE_COPIER));
-		context.waitUntil(startThroughImagePrefixMigration(environment.IMAGE_PREFIX_MIGRATION));
 	},
 } satisfies ExportedHandler<Env>;
 
 export {ImgurUploader} from "./imgurUploader.ts";
-export {ImagePrefixMigration} from "./prefixMigration.ts";
 export {RecentImageCopier} from "./recentImageCopy.ts";
 export {UploadExpiry} from "./uploadExpiry.ts";
 export {UploadQuota} from "./uploadQuota.ts";
