@@ -20,23 +20,55 @@ export const modFilterSchema = z.enum([
 ]);
 export type ModFilter = z.infer<typeof modFilterSchema>;
 
-export const restBlueprintSummarySchema = z.object(
+const restImageSchema = z.object(
 	{
-		key: z.string(),
-		title: z.string(),
-		voteSummary: z.object(
-			{
-				numberOfUpvotes: z.number(),
-			},
-		),
-		imgurImage: z.object(
-			{
-				imgurId: z.string(),
-				imgurType: z.string(),
-			},
-		),
+		id: z.string(),
+		contentType: z.string(),
 	},
 );
+
+// factorio.school is renaming a summary's imgurImage {imgurId, imgurType} to image {id, contentType}. The site
+// deploys separately from that API, so both shapes are read as the new one until the API has changed.
+const restImageFieldsSchema = z.union([
+	z.object(
+		{
+			image: restImageSchema,
+		},
+	),
+	z
+		.object(
+			{
+				imgurImage: z.object(
+					{
+						imgurId: z.string(),
+						imgurType: z.string(),
+					},
+				),
+			},
+		)
+		.transform(({imgurImage}) => (
+		{
+			image:
+			{
+				id: imgurImage.imgurId,
+				contentType: imgurImage.imgurType,
+			},
+		})),
+]);
+
+export const restBlueprintSummarySchema = z
+	.object(
+		{
+			key: z.string(),
+			title: z.string(),
+			voteSummary: z.object(
+				{
+					numberOfUpvotes: z.number(),
+				},
+			),
+		},
+	)
+	.and(restImageFieldsSchema);
 
 export type RestBlueprintSummary = z.infer<typeof restBlueprintSummarySchema>;
 

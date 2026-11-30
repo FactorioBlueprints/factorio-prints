@@ -37,10 +37,10 @@ const blueprintSummary =
 	{
 		numberOfUpvotes: 3,
 	},
-	imgurImage:
+	image:
 	{
-		imgurId: "example",
-		imgurType: "image/png",
+		id: "example",
+		contentType: "image/png",
 	},
 } satisfies RestBlueprintSummary;
 

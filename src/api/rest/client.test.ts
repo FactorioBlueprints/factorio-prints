@@ -246,9 +246,51 @@ describe("REST API client", () =>
 
 	describe("fetchDuplicates", () =>
 	{
-		it("should fetch duplicates successfully", async () =>
+		// factorio.school is renaming imgurImage to image; both shapes are read as the new one until it has.
+		it.each([
+			[
+				"image",
+				{
+					image:
+					{
+						id: "abc123",
+						contentType: "image/png",
+					},
+				},
+			],
+			[
+				"imgurImage",
+				{
+					imgurImage:
+					{
+						imgurId: "abc123",
+						imgurType: "image/png",
+					},
+				},
+			],
+		])("should fetch duplicates whose image arrives as %s", async (_name, imageFields) =>
 		{
-			const mockDuplicates = [
+			vi.mocked(globalThis.fetch).mockResolvedValueOnce(
+				{
+					ok: true,
+					json: async () => [
+						{
+							key: "blueprint1",
+							title: "Duplicate Blueprint",
+							voteSummary:
+							{
+								numberOfUpvotes: 5,
+							},
+							...imageFields,
+						},
+					],
+				} as unknown as Response,
+			);
+
+			const result = await fetchDuplicates();
+
+			expect(globalThis.fetch).toHaveBeenCalledWith("https://factorioprints.xyz/api/duplicates/");
+			expect(result).toStrictEqual([
 				{
 					key: "blueprint1",
 					title: "Duplicate Blueprint",
@@ -256,24 +298,13 @@ describe("REST API client", () =>
 					{
 						numberOfUpvotes: 5,
 					},
-					imgurImage:
+					image:
 					{
-						imgurId: "abc123",
-						imgurType: "image/png",
+						id: "abc123",
+						contentType: "image/png",
 					},
 				},
-			];
-			vi.mocked(globalThis.fetch).mockResolvedValueOnce(
-				{
-					ok: true,
-					json: async () => mockDuplicates,
-				} as unknown as Response,
-			);
-
-			const result = await fetchDuplicates();
-
-			expect(globalThis.fetch).toHaveBeenCalledWith("https://factorioprints.xyz/api/duplicates/");
-			expect(result).toEqual(mockDuplicates);
+			]);
 		});
 	});
 });

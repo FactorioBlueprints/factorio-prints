@@ -17,8 +17,8 @@ interface RestBlueprintThumbnailProps
 
 const RestBlueprintThumbnail: React.FC<RestBlueprintThumbnailProps> = ({blueprintSummary}) =>
 {
-	const {key, title, imgurImage, voteSummary} = blueprintSummary;
-	const {imgurId, imgurType} = imgurImage;
+	const {key, title, image, voteSummary} = blueprintSummary;
+	const {id: imageId, contentType} = image;
 	const numberOfFavorites = voteSummary.numberOfUpvotes;
 
 	const tooltip = (
@@ -30,13 +30,13 @@ const RestBlueprintThumbnail: React.FC<RestBlueprintThumbnailProps> = ({blueprin
 	let imageUrl: string;
 	try
 	{
-		if (!imgurId || !imgurType)
+		if (!imageId || !contentType)
 		{
 			imageUrl = "/icons/entity-unknown.png";
 		}
 		else
 		{
-			imageUrl = buildImageUrl(imgurId, imgurType, ImageVariant.Thumbnail);
+			imageUrl = buildImageUrl(imageId, contentType, ImageVariant.Thumbnail);
 		}
 	}
 	catch
