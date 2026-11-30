@@ -8,7 +8,7 @@ import Tooltip from 'react-bootstrap/Tooltip';
 import {Link} from 'react-router-dom';
 
 import NoAvailableImage from '../gif/No_available_image.gif';
-
+import {blueprintImage} from '../helpers/blueprintImage';
 import buildImageUrl from '../helpers/buildImageUrl';
 import useAuthored from '../hooks/useAuthored';
 import useFavorites from '../hooks/useFavorites';
@@ -20,7 +20,9 @@ interface BlueprintThumbnailProps {
 	blueprintSummary: BlueprintSummary;
 }
 
-function BlueprintThumbnail({blueprintSummary: {key, title, image, voteSummary}}: BlueprintThumbnailProps) {
+function BlueprintThumbnail({blueprintSummary}: BlueprintThumbnailProps) {
+	const {key, title, voteSummary} = blueprintSummary;
+	const image = blueprintImage(blueprintSummary);
 	const numberOfUpvotes = voteSummary?.numberOfUpvotes;
 
 	const queryClient = useQueryClient();

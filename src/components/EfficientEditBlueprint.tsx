@@ -36,6 +36,12 @@ import Blueprint from '../Blueprint';
 import {app} from '../base';
 import UserContext from '../context/userContext';
 import noImageAvailable from '../gif/No_available_image.gif';
+import {
+	blueprintImage,
+	type LegacyImgurImage,
+	type UploadedImage,
+	uploadedImageFields,
+} from '../helpers/blueprintImage';
 import buildImageUrl from '../helpers/buildImageUrl';
 import generateTagSuggestions from '../helpers/generateTagSuggestions';
 import scaleImage from '../helpers/ImageScaler';
@@ -71,7 +77,8 @@ interface BlueprintData {
 	key?: string;
 	title: string;
 	descriptionMarkdown: string;
-	image?: ImageProjection;
+	image?: ImageProjection | UploadedImage;
+	imgurImage?: LegacyImgurImage;
 	tags: BlueprintDetailsTag[];
 	author: BlueprintAuthor;
 	version: BlueprintVersion;
@@ -350,13 +357,13 @@ function EfficientEditBlueprint() {
 	}
 
 	async function getImage(): Promise<{
-		image: ImageProjection | ImgurUploadResponse | undefined;
+		image: ImgurUploadResponse | undefined;
 		firebaseImageUrl: string | null | undefined;
 	}> {
 		const [file] = acceptedFiles;
 		if (!file) {
 			console.log({blueprint});
-			return {image: blueprint?.image, firebaseImageUrl: undefined};
+			return {image: undefined, firebaseImageUrl: undefined};
 		}
 
 		try {
@@ -395,7 +402,7 @@ function EfficientEditBlueprint() {
 				return;
 			}
 
-			newBlueprint.image = image;
+			Object.assign(newBlueprint, uploadedImageFields(blueprint, image));
 			newBlueprint.privateData = {
 				fileName: file.name,
 				thumbnailData: thumbnailData ?? '',
@@ -543,7 +550,7 @@ function EfficientEditBlueprint() {
 			return null;
 		}
 
-		const image = blueprint.image;
+		const image = blueprintImage(blueprint);
 		if (image === undefined) {
 			return null;
 		}
