@@ -1,4 +1,5 @@
 import {imageKey} from "./imageKeys.ts";
+import {recordImage} from "./imageRecords.ts";
 import {verifyFirebaseIdToken} from "./firebaseAuth.ts";
 import {createGooglePublicKeyProvider} from "./googlePublicKeys.ts";
 import {isFallbackImageId, newFallbackImageId} from "./imageIds.ts";
@@ -267,10 +268,10 @@ const handleImageRequest = async (request: Request, environment: Env): Promise<R
 			return fallbackResponse(environment, path, GatewayDetail.R2Miss);
 		}
 
-		// An upload's resized versions reach R2 only when the recent image copier next runs, so until
-		// then its original stands in, briefly cached, rather than sending the browser to Imgur.
+		// The original stands in, briefly cached, for a size R2 does not hold yet, rather than sending the browser
+		// to Imgur, which is blocked in the UK.
 		const original = await readStored(request, environment, path.imageId, ImageVariant.Original);
-		if (original?.customMetadata?.origin !== "upload")
+		if (!original)
 		{
 			return fallbackResponse(environment, path, GatewayDetail.R2Miss);
 		}
@@ -354,6 +355,7 @@ const buildUploadDependencies = (environment: Env): UploadDependencies =>
 		isModerator: createModeratorCheck((url) => fetch(url), environment.FIREBASE_DATABASE_URL),
 		newImageId: newFallbackImageId,
 		now: () => Date.now(),
+		recordImage: (image) => recordImage(environment.DB, image),
 		// Cloudflare Images does the resizing; the result is stored in R2, so each size is made once.
 		resize: async (bytes, size) =>
 		{

@@ -1,5 +1,6 @@
 import {isFallbackImageId} from "./imageIds.ts";
 import {imageKey, imageSizes} from "./imageKeys.ts";
+import {type ImageRecord, recordImage} from "./imageRecords.ts";
 import {inspectImageBytes} from "./imageValidation.ts";
 
 // Blueprints saved with a pasted Imgur link never pass through this Worker, so their images reach
@@ -32,12 +33,8 @@ export interface RecentImageCopyDependencies
 	readonly recentImages: () => Promise<RecentImage[]>;
 	readonly exists: (key: string) => Promise<boolean>;
 	readonly fetchImgur: (url: string) => Promise<Response>;
-	readonly put: (
-		key: string,
-		bytes: Uint8Array,
-		contentType: string,
-		metadata: Record<string, string>,
-	) => Promise<void>;
+	readonly put: (key: string, bytes: Uint8Array, contentType: string, sha256: string) => Promise<void>;
+	readonly record: (image: ImageRecord) => Promise<void>;
 	readonly now: () => number;
 }
 
@@ -59,7 +56,7 @@ const sha256Hex = async (bytes: Uint8Array): Promise<string> =>
 
 const copyVariant = async (
 	image: RecentImage,
-	key: string,
+	variant: (typeof imageSizes)[number],
 	sourceUrls: string[],
 	dependencies: RecentImageCopyDependencies,
 ): Promise<VariantOutcome> =>
@@ -84,18 +81,25 @@ const copyVariant = async (
 		const declaredType = response.headers.get("content-type")?.split(";", 1)[0]?.trim();
 		if (!inspection.ok || inspection.contentType !== declaredType) return "failed";
 
-		await dependencies.put(
-			key,
-			bytes,
-			inspection.contentType,
-			{
-				"fetched-at": new Date(dependencies.now()).toISOString(),
-				sha256: await sha256Hex(bytes),
-				"source-id": image.id,
-				"source-provider": "imgur",
-				"source-url": sourceUrl,
-			},
-		);
+		const sha256 = await sha256Hex(bytes);
+		// The row goes first and is written at most once, so a copy that fails here and is tried again still has one.
+		if (variant === "original")
+		{
+			await dependencies.record(
+				{
+					id: image.id,
+					uploadedById: null,
+					contentType: inspection.contentType,
+					byteSize: bytes.length,
+					sha256,
+					width: inspection.width,
+					height: inspection.height,
+					imgurDeleteHash: null,
+					recordedAt: dependencies.now(),
+				},
+			);
+		}
+		await dependencies.put(imageKey(image.id, variant), bytes, inspection.contentType, sha256);
 		return "copied";
 	}
 	return "missing";
@@ -124,7 +128,7 @@ export const copyRecentImages = async (dependencies: RecentImageCopyDependencies
 			const sourceUrls = (mediaTypeExtensions[image.type] ?? []).map(
 				(extension) => `https://i.imgur.com/${image.id}${variantSuffixes[variant]}.${extension}`,
 			);
-			const outcome = await copyVariant(image, key, sourceUrls, dependencies).catch(
+			const outcome = await copyVariant(image, variant, sourceUrls, dependencies).catch(
 				(): VariantOutcome => "failed",
 			);
 			summary[outcome].push(key);
@@ -210,21 +214,22 @@ export class RecentImageCopier implements DurableObject
 									redirect: "manual",
 								},
 							),
-						put: async (key, bytes, contentType, metadata) =>
+						put: async (key, bytes, contentType, sha256) =>
 						{
 							await images.put(
 								key,
 								bytes,
 								{
-									customMetadata: metadata,
 									httpMetadata:
 									{
+										cacheControl: "public, max-age=31536000, immutable",
 										contentType,
 									},
-									sha256: metadata.sha256,
+									sha256,
 								},
 							);
 						},
+						record: (image) => recordImage(this.environment.DB, image),
 						now: () => Date.now(),
 					},
 				),

@@ -64,6 +64,7 @@ const createEnvironment = (storedObject: R2ObjectBody | null): TestEnvironment =
 	return {
 		environment:
 		{
+			DB: {} as Env["DB"],
 			FIREBASE_DATABASE_URL: "https://facorio-blueprints.firebaseio.com",
 			FIREBASE_PROJECT_ID: "facorio-blueprints",
 			IMAGES: images,
@@ -550,7 +551,7 @@ describe("fallback-id images", () =>
 	});
 });
 
-describe("fresh uploads", () =>
+describe("missing sizes", () =>
 {
 	const environmentWith = (objects: Record<string, Record<string, string>>) =>
 	{
@@ -577,15 +578,12 @@ describe("fresh uploads", () =>
 	};
 
 	it.each(["thumbnail", "large"])(
-		"serves the uploaded original briefly while the %s is not copied yet, so it loads where Imgur is blocked",
+		"serves the original briefly while the %s is missing, so it loads where Imgur is blocked",
 		async (variant) =>
 		{
 			const {environment, get, writeDataPoint} = environmentWith(
 				{
-					"images/alice10/original":
-					{
-						origin: "upload",
-					},
+					"images/alice10/original": {},
 				},
 			);
 
@@ -621,14 +619,11 @@ describe("fresh uploads", () =>
 		},
 	);
 
-	it("answers HEAD for a missing size from the uploaded original too", async () =>
+	it("answers HEAD for a missing size from the original too", async () =>
 	{
 		const {environment, head} = environmentWith(
 			{
-				"images/alice10/original":
-				{
-					origin: "upload",
-				},
+				"images/alice10/original": {},
 			},
 		);
 
@@ -645,26 +640,6 @@ describe("fresh uploads", () =>
 		expect(response.status).toBe(200);
 		expect(response.headers.get("cache-control")).toBe("public, max-age=300");
 		expect(head.mock.calls).toStrictEqual([["images/alice10/large"], ["images/alice10/original"]]);
-	});
-
-	it("still redirects to Imgur when the original came from Imgur rather than an upload", async () =>
-	{
-		const {environment} = environmentWith(
-			{
-				"images/alice10/original":
-				{
-					"source-provider": "imgur",
-				},
-			},
-		);
-
-		const response = await handleImageRequest(
-			new Request("https://images.example.com/legacy-imgur/alice10/thumbnail.png"),
-			environment,
-		);
-
-		expect(response.status).toBe(307);
-		expect(response.headers.get("location")).toBe("https://i.imgur.com/alice10b.png");
 	});
 });
 

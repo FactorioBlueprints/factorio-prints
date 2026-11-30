@@ -1,9 +1,11 @@
 import type {IdTokenVerification} from "./firebaseAuth.ts";
 import {imageKey} from "./imageKeys.ts";
+import type {ImageRecord} from "./imageRecords.ts";
 import {ImageRejection, inspectImageBytes, maximumImageBytes} from "./imageValidation.ts";
 
 // Takes an image from a signed-in user and stores it in R2 under an id of our own, where the gateway serves it,
-// along with the two smaller sizes the site shows. Imgur is not involved: it is blocked in the UK.
+// along with the two smaller sizes the site shows, and records who uploaded it in D1. Imgur is not involved: it is
+// blocked in the UK.
 
 export const uploadPathname = "/uploads";
 
@@ -25,6 +27,7 @@ export interface UploadDependencies
 	readonly isModerator: (userId: string) => Promise<boolean>;
 	readonly newImageId: () => string;
 	readonly now: () => number;
+	readonly recordImage: (image: ImageRecord) => Promise<void>;
 	readonly resize: (bytes: Uint8Array, size: ResizedSize) => Promise<ResizedImage>;
 	readonly scheduleExpiry: (imageId: string) => Promise<void>;
 	readonly verifyIdToken: (token: string) => Promise<IdTokenVerification>;
@@ -262,15 +265,6 @@ export const handleUploadRequest = async (
 					cacheControl: immutableCacheControl,
 					contentType: inspection.contentType,
 				},
-				customMetadata:
-				{
-					height: String(inspection.height),
-					origin: "upload",
-					ownerId,
-					sha256,
-					uploadedAt: new Date(dependencies.now()).toISOString(),
-					width: String(inspection.width),
-				},
 				sha256,
 			},
 		);
@@ -285,6 +279,44 @@ export const handleUploadRequest = async (
 				message: error instanceof Error ? error.message : String(error),
 			},
 		);
+		return textResponse(
+			503,
+			"Image storage is temporarily unavailable",
+			origin,
+			{
+				"retry-after": "60",
+			},
+		);
+	}
+
+	// Without its row nobody owns the image, so an upload that cannot be recorded is not kept.
+	try
+	{
+		await dependencies.recordImage(
+			{
+				id: imageId,
+				uploadedById: ownerId,
+				contentType: inspection.contentType,
+				byteSize: bytes.length,
+				sha256,
+				width: inspection.width,
+				height: inspection.height,
+				imgurDeleteHash: null,
+				recordedAt: dependencies.now(),
+			},
+		);
+	}
+	catch (error)
+	{
+		recordUpload(environment, UploadOutcome.Error, "d1-error", inspection.format, ownerId, bytes.length);
+		console.error(
+			{
+				event: "image_upload_d1_error",
+				ownerId,
+				message: error instanceof Error ? error.message : String(error),
+			},
+		);
+		await environment.IMAGES.delete(imageKey(imageId, "original")).catch(() => undefined);
 		return textResponse(
 			503,
 			"Image storage is temporarily unavailable",

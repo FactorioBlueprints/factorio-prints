@@ -26,6 +26,7 @@ const createDependencies = (referenced: boolean | Error = false) =>
 			if (referenced instanceof Error) throw referenced;
 			return referenced;
 		}),
+		retireImage: vi.fn(async (_imageId: string) => {}),
 	} satisfies ExpiryDependencies;
 	return {
 		deleted,
@@ -50,6 +51,7 @@ describe("expireUpload", () =>
 		expect(outcome).toBe("deleted");
 		expect(dependencies.deleteFromImgur).toHaveBeenCalledWith("hash");
 		expect(deleted).toEqual(["images/AbCdE12/original", "images/AbCdE12/thumbnail", "images/AbCdE12/large"]);
+		expect(dependencies.retireImage.mock.calls).toStrictEqual([["AbCdE12"]]);
 	});
 
 	it("keeps an upload a blueprint uses", async () =>

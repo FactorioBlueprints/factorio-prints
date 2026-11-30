@@ -1,4 +1,5 @@
 import {describe, expect, it, vi} from "vite-plus/test";
+import type {ImageRecord} from "./imageRecords.ts";
 import {IdTokenRejection, type IdTokenVerification} from "./firebaseAuth.ts";
 import {maximumImageBytes, maximumImageDimension} from "./imageValidation.ts";
 import {handleUploadRequest, type ResizedSize, type UploadDependencies} from "./uploads.ts";
@@ -23,10 +24,12 @@ const pngBytes = (width = 320, height = 240): Uint8Array =>
 const createEnvironment = (put = vi.fn().mockResolvedValue({})) =>
 {
 	const writeDataPoint = vi.fn();
+	const deleteObject = vi.fn().mockResolvedValue(undefined);
 	const environment =
 	{
 		IMAGES:
 		{
+			delete: deleteObject,
 			put,
 		},
 		IMAGE_GATEWAY_METRICS:
@@ -36,6 +39,7 @@ const createEnvironment = (put = vi.fn().mockResolvedValue({})) =>
 		UPLOAD_ALLOWED_ORIGINS: `${siteOrigin}, https://www.factorioprints.com`,
 	} as unknown as Env;
 	return {
+		deleteObject,
 		environment,
 		put,
 		writeDataPoint,
@@ -52,6 +56,7 @@ const accepted: IdTokenVerification =
 };
 interface DependencyOptions
 {
+	readonly recordFails?: boolean;
 	readonly resizeFails?: boolean;
 	readonly moderator?: boolean | Error;
 	readonly quotaAllows?: boolean;
@@ -69,6 +74,10 @@ const createDependencies = (options: DependencyOptions = {}) =>
 		}),
 		newImageId: () => imageId,
 		now: () => uploadedAt,
+		recordImage: vi.fn(async (_image: ImageRecord) =>
+		{
+			if (options.recordFails) throw new Error("D1 down");
+		}),
 		resize: vi.fn(async (_bytes: Uint8Array, size: ResizedSize) =>
 		{
 			if (options.resizeFails) throw new Error("Images unavailable");
@@ -440,20 +449,26 @@ describe("upload storage", () =>
 						cacheControl: "public, max-age=31536000, immutable",
 						contentType: "image/png",
 					},
-					customMetadata:
-					{
-						height: "240",
-						origin: "upload",
-						ownerId,
-						sha256: expect.stringMatching(/^[0-9a-f]{64}$/),
-						uploadedAt: new Date(uploadedAt).toISOString(),
-						width: "320",
-					},
 					sha256: expect.stringMatching(/^[0-9a-f]{64}$/),
 				},
 			],
 			[`images/${imageId}/thumbnail`, new TextEncoder().encode("cover 160x160"), resizedMetadata],
 			[`images/${imageId}/large`, new TextEncoder().encode("scale-down 640x640"), resizedMetadata],
+		]);
+		expect(dependencies.recordImage.mock.calls).toStrictEqual([
+			[
+				{
+					id: imageId,
+					uploadedById: ownerId,
+					contentType: "image/png",
+					byteSize: bytes.length,
+					sha256: expect.stringMatching(/^[0-9a-f]{64}$/),
+					width: 320,
+					height: 240,
+					imgurDeleteHash: null,
+					recordedAt: uploadedAt,
+				},
+			],
 		]);
 		expect(dependencies.scheduleExpiry.mock.calls).toStrictEqual([[imageId]]);
 		expect(writeDataPoint.mock.calls).toStrictEqual([
@@ -493,7 +508,28 @@ describe("upload storage", () =>
 		const response = await handleUploadRequest(createRequest(), environment, dependencies);
 
 		expect(response.status).toBe(503);
+		expect(dependencies.recordImage).not.toHaveBeenCalled();
 		expect(dependencies.resize).not.toHaveBeenCalled();
 		expect(dependencies.scheduleExpiry).not.toHaveBeenCalled();
+	});
+
+	it("answers 503 and removes the original when the image cannot be recorded", async () =>
+	{
+		const {deleteObject, environment, writeDataPoint} = createEnvironment();
+		const dependencies = createDependencies(
+			{
+				recordFails: true,
+			},
+		);
+
+		const response = await handleUploadRequest(createRequest(), environment, dependencies);
+
+		expect(response.status).toBe(503);
+		expect(deleteObject.mock.calls).toStrictEqual([[`images/${imageId}/original`]]);
+		expect(dependencies.resize).not.toHaveBeenCalled();
+		expect(dependencies.scheduleExpiry).not.toHaveBeenCalled();
+		expect(writeDataPoint.mock.calls.map(([point]) => point.blobs)).toStrictEqual([
+			["error", "d1-error", "png", ownerId],
+		]);
 	});
 });

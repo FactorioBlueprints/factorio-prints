@@ -25,6 +25,14 @@
 			"bucket_name": "factorio-prints-images",
 		},
 	],
+	// The site's database, whose `image` table has one row per image. The blueprints Worker owns its schema.
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "factorio-prints",
+			"database_id": "b5264d81-db8b-4f6f-ae14-c39dfe370926",
+		},
+	],
 	// Makes the thumbnail and large sizes of an upload.
 	"images":
 	{
@@ -116,6 +124,13 @@
 				{
 					"binding": "IMAGES",
 					"bucket_name": "factorio-prints-images",
+				},
+			],
+			"d1_databases": [
+				{
+					"binding": "DB",
+					"database_name": "factorio-prints",
+					"database_id": "b5264d81-db8b-4f6f-ae14-c39dfe370926",
 				},
 			],
 			"images":

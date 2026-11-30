@@ -1,4 +1,5 @@
 import {describe, expect, it, vi} from "vite-plus/test";
+import type {ImageRecord} from "./imageRecords.ts";
 import
 {
 	copyRecentImages,
@@ -33,7 +34,7 @@ interface StoredObject
 {
 	key: string;
 	contentType: string;
-	metadata: Record<string, string>;
+	sha256: string;
 }
 
 const createDependencies = (options: {
@@ -65,16 +66,17 @@ const createDependencies = (options: {
 				)
 			);
 		}),
-		put: vi.fn(async (key, _bytes, contentType, metadata) =>
+		put: vi.fn(async (key, _bytes, contentType, sha256) =>
 		{
 			stored.push(
 				{
 					key,
 					contentType,
-					metadata,
+					sha256,
 				},
 			);
 		}),
+		record: vi.fn(async (_image: ImageRecord) => {}),
 		now: () => Date.parse("2026-10-06T17:00:00.000Z"),
 	} satisfies RecentImageCopyDependencies;
 	return {
@@ -120,16 +122,24 @@ describe("copyRecentImages", () =>
 			{
 				key: "images/qBG1NJ9/original",
 				contentType: "image/png",
-				metadata:
-				{
-					"fetched-at": "2026-10-06T17:00:00.000Z",
-					sha256: pngSha256,
-					"source-id": "qBG1NJ9",
-					"source-provider": "imgur",
-					"source-url": "https://i.imgur.com/qBG1NJ9.png",
-				},
+				sha256: pngSha256,
 			},
 		);
+		expect(dependencies.record.mock.calls).toStrictEqual([
+			[
+				{
+					id: "qBG1NJ9",
+					uploadedById: null,
+					contentType: "image/png",
+					byteSize: pngBytes.length,
+					sha256: pngSha256,
+					width: 1,
+					height: 1,
+					imgurDeleteHash: null,
+					recordedAt: Date.parse("2026-10-06T17:00:00.000Z"),
+				},
+			],
+		]);
 		expect(stored.map((object) => object.contentType)).toStrictEqual(["image/png", "image/jpeg", "image/jpeg"]);
 	});
 

@@ -1,4 +1,5 @@
 import {imageKey, imageSizes} from "./imageKeys.ts";
+import {retireImage} from "./imageRecords.ts";
 import type {ImgurDeleteResult} from "./imgurClient.ts";
 import {deleteThroughImgurUploader} from "./imgurUploader.ts";
 
@@ -28,6 +29,7 @@ export interface ExpiryDependencies
 	readonly deleteFromImgur: (deletehash: string) => Promise<ImgurDeleteResult>;
 	readonly deleteObjects: (keys: string[]) => Promise<void>;
 	readonly isReferenced: (imageId: string) => Promise<boolean>;
+	readonly retireImage: (imageId: string) => Promise<void>;
 }
 
 export type ExpiryOutcome = "deleted" | "referenced" | "retry";
@@ -69,6 +71,7 @@ export const expireUpload = async (upload: PendingUpload, dependencies: ExpiryDe
 		}
 	}
 	await dependencies.deleteObjects(imageSizes.map((size) => imageKey(upload.imageId, size)));
+	await dependencies.retireImage(upload.imageId);
 	return "deleted";
 };
 
@@ -143,6 +146,7 @@ export class UploadExpiry implements DurableObject
 					deleteThroughImgurUploader(this.environment.IMGUR_UPLOADER, deletehash),
 				deleteObjects: (keys) => this.environment.IMAGES.delete(keys),
 				isReferenced: createSummaryReferenceCheck((url) => fetch(url), this.environment.FIREBASE_DATABASE_URL),
+				retireImage: (imageId) => retireImage(this.environment.DB, imageId, Date.now()),
 			},
 		);
 		if (outcome !== "retry")
