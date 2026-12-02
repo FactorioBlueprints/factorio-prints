@@ -7,7 +7,7 @@ import type
 	blueprintVersion,
 	comment,
 	firebaseUser,
-	imgurImage,
+	image,
 	tag,
 	userEntitlement,
 	vote,
@@ -19,7 +19,7 @@ export type BlueprintRow = TemporalValues<typeof blueprint>;
 export type BlueprintVersionRow = Omit<TemporalValues<typeof blueprintVersion>, "number">;
 export type BlueprintTagRow = TemporalValues<typeof blueprintTag>;
 export type BlueprintPrivateDataRow = TemporalValues<typeof blueprintPrivateData>;
-export type ImgurImageRow = TemporalValues<typeof imgurImage>;
+export type ImageRow = TemporalValues<typeof image>;
 export type TagRow = TemporalValues<typeof tag>;
 export type VoteRow = TemporalValues<typeof vote>;
 export type BlueprintCollectionEntryRow = TemporalValues<typeof blueprintCollectionEntry>;
@@ -36,5 +36,5 @@ export interface BlueprintRows
 	blueprintVersion: BlueprintVersionRow;
 	blueprintTags: BlueprintTagRow[];
 	blueprintPrivateData: BlueprintPrivateDataRow;
-	imgurImage: ImgurImageRow;
+	image: ImageRow;
 }

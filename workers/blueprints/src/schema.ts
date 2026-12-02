@@ -111,16 +111,20 @@ export const factorioItem = sqliteTable(
 	],
 );
 
-export const imgurImage = sqliteTable(
-	"imgur_image",
+// Relationship uploadedBy: image (uploaded_by_id) -> firebase_user (user_id)
+export const image = sqliteTable(
+	"image",
 	{
-		imgurId: text("imgur_id").notNull(),
+		id: text("id").notNull(),
 		systemFrom: integer("system_from").notNull(),
 		systemTo: integer("system_to").notNull().default(253402300799999),
-		imgurType: text("imgur_type").notNull(),
-		deleteHash: text("delete_hash"),
+		uploadedById: text("uploaded_by_id"),
+		contentType: text("content_type").notNull(),
 		height: integer("height").notNull(),
 		width: integer("width").notNull(),
+		byteSize: integer("byte_size"),
+		sha256: text("sha256"),
+		imgurDeleteHash: text("imgur_delete_hash"),
 		systemFromText: text("system_from_text").generatedAlwaysAs(
 			sql`strftime('%Y-%m-%d %H:%M:%f', system_from / 1000.0, 'unixepoch')`,
 			{
@@ -137,11 +141,12 @@ export const imgurImage = sqliteTable(
 	(table) => [
 		primaryKey(
 			{
-				columns: [table.imgurId, table.systemTo],
+				columns: [table.id, table.systemTo],
 			},
 		),
-		uniqueIndex("imgur_image_system_from_idx").on(table.imgurId, table.systemFrom),
-		index("imgur_image_idx_system_to_from").on(table.systemTo, table.systemFrom),
+		uniqueIndex("image_system_from_idx").on(table.id, table.systemFrom),
+		index("image_idx_uploaded_by").on(table.uploadedById, table.systemTo),
+		index("image_idx_system_to_from").on(table.systemTo, table.systemFrom),
 	],
 );
 
@@ -470,7 +475,7 @@ export const entityModMapping = sqliteTable(
 	],
 );
 
-// Relationship imgurImage: blueprint (imgur_image_id) -> imgur_image (imgur_id)
+// Relationship image: blueprint (image_id) -> image (id)
 // Relationship blueprintString: blueprint (blueprint_string_sha) -> blueprint_string (sha)
 // Relationship author: blueprint (created_by_id) -> firebase_user (user_id)
 // Relationship createdBy: blueprint (created_by_id) -> firebase_user (user_id)
@@ -479,7 +484,7 @@ export const blueprint = sqliteTable(
 	"blueprint",
 	{
 		key: text("key").notNull(),
-		imgurImageId: text("imgur_image_id").notNull(),
+		imageId: text("image_id").notNull(),
 		blueprintStringSha: text("blueprint_string_sha").notNull(),
 		systemFrom: integer("system_from").notNull(),
 		systemTo: integer("system_to").notNull().default(253402300799999),
@@ -514,7 +519,7 @@ export const blueprint = sqliteTable(
 			},
 		),
 		uniqueIndex("blueprint_system_from_idx").on(table.key, table.systemFrom),
-		index("blueprint_idx_imgur_image").on(table.imgurImageId, table.systemTo),
+		index("blueprint_idx_image").on(table.imageId, table.systemTo),
 		index("blueprint_idx_blueprint_string").on(table.blueprintStringSha, table.systemTo),
 		index("blueprint_idx_author").on(table.createdById, table.systemTo),
 		index("blueprint_idx_last_updated_by").on(table.lastUpdatedById, table.systemTo),

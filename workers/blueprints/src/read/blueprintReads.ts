@@ -5,7 +5,7 @@
 import {and, eq} from "drizzle-orm";
 import {blueprintVoteSummary, vote} from "../schema.ts";
 import {getBlueprintString} from "../strings.ts";
-import {blueprints, blueprintTags, blueprintVersions, firebaseUsers, imgurImages} from "../tables.ts";
+import {blueprints, blueprintTags, blueprintVersions, firebaseUsers, images} from "../tables.ts";
 import {SYSTEM_TO_SENTINEL} from "../temporal/columns.ts";
 import {type Database, findCurrent, history} from "../temporal/temporal.ts";
 
@@ -74,9 +74,9 @@ export const readBlueprint = async (
 		),
 		findCurrent(
 			db,
-			imgurImages,
+			images,
 			{
-				imgurId: row.imgurImageId,
+				id: row.imageId,
 			},
 		),
 		findCurrent(
@@ -136,8 +136,8 @@ export const readBlueprint = async (
 						},
 			image:
 			{
-				id: row.imgurImageId,
-				type: image?.imgurType ?? "image/png",
+				id: row.imageId,
+				type: image?.contentType ?? "image/png",
 				height: image?.height ?? 0,
 				width: image?.width ?? 0,
 			},
@@ -197,12 +197,12 @@ export const readSummaries = async (database: D1Database, query: SummaryQuery) =
 	}
 	const {results} = await database
 		.prepare(
-			`SELECT b.key, b.title, b.imgur_image_id AS imgur_id, i.imgur_type, i.height, i.width,
+			`SELECT b.key, b.title, b.image_id AS imgur_id, i.content_type AS imgur_type, i.height, i.width,
 				COALESCE(s.number_of_upvotes, 0) AS number_of_favorites, v.system_from AS last_updated,
 				${order} AS order_value
 			FROM blueprint b
 			JOIN blueprint_version v ON v.key = b.key AND v.system_to = ${SYSTEM_TO_SENTINEL}
-			LEFT JOIN imgur_image i ON i.imgur_id = b.imgur_image_id AND i.system_to = ${SYSTEM_TO_SENTINEL}
+			LEFT JOIN image i ON i.id = b.image_id AND i.system_to = ${SYSTEM_TO_SENTINEL}
 			LEFT JOIN blueprint_vote_summary s ON s.key = b.key
 			WHERE ${conditions.join(" AND ")}
 			ORDER BY order_value DESC, b.key DESC

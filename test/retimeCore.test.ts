@@ -23,7 +23,7 @@ describe("re-timing history versions to the date of the save that made them", ()
 		{
 			database
 				.prepare(
-					`INSERT INTO blueprint (key, imgur_image_id, blueprint_string_sha, system_from, system_to, created_by_id,
+					`INSERT INTO blueprint (key, image_id, blueprint_string_sha, system_from, system_to, created_by_id,
 						created_on, last_updated_by_id, title, description_markdown)
 					VALUES (?, 'img', 'sha', ?, ?, 'user', 1, 'user', ?, '')`,
 				)
