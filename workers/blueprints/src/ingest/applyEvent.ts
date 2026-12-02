@@ -19,7 +19,7 @@ import
 	commentVersions,
 	firebaseUsers,
 	firebaseUserVersions,
-	imgurImages,
+	images,
 	tags,
 	userEntitlements,
 	votes,
@@ -56,6 +56,7 @@ import type
 	UserEvent,
 	VoteEvent,
 } from "./events.ts";
+import {keepStoredImageFacts} from "./imageFacts.ts";
 import {mapBlueprint} from "./mapBlueprint.ts";
 import {mapComments} from "./mapComments.ts";
 import {applyAuth, mapCollections, mapFavorites, mapModerators, mapUser} from "./mapUser.ts";
@@ -218,7 +219,7 @@ const planBlueprint = async (
 	);
 	const privateData = await upsert(unitOfWork, blueprintPrivateDatas, rows.blueprintPrivateData);
 	// An image can be shared by blueprints, so it is guarded by its own row.
-	await upsert(unitOfWork, imgurImages, rows.imgurImage, options);
+	await upsert(unitOfWork, images, await keepStoredImageFacts(unitOfWork.db, rows.image), options);
 	await bumpVersion(
 		unitOfWork,
 		blueprintVersions,
