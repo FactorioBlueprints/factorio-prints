@@ -15,7 +15,7 @@ describe("rebuildVoteSummaryCache", () =>
 		const database = new DatabaseSync(":memory:");
 		await applyMigrations(database, "workers/blueprints/migrations");
 		const insertBlueprint = database.prepare(
-			`INSERT INTO blueprint (key, imgur_image_id, blueprint_string_sha, system_from, system_to, created_by_id,
+			`INSERT INTO blueprint (key, image_id, blueprint_string_sha, system_from, system_to, created_by_id,
 				created_on, last_updated_by_id, title, description_markdown)
 			VALUES (?, 'img', 'sha', 1, ?, 'user', 1, 'user', 'title', '')`,
 		);
@@ -86,7 +86,7 @@ describe("importCsvDirectory", () =>
 				"BLUEPRINT_STRING.csv": `"SHA","CREATED_ON","CREATED_BY_ID"\n"${helloSha1}","5","alice"\n"${worldSha1}","6","bob"\n`,
 				"BLUEPRINT_STRING_CONTENT.csv": `"SHA","BLUEPRINT_STRING"\n"${helloSha1}","hello"\n"${worldSha1}","world"\n`,
 				"BLUEPRINT.csv":
-					'"KEY","TITLE","DESCRIPTION_MARKDOWN","IMGUR_IMAGE_ID","BLUEPRINT_STRING_SHA","CREATED_BY_ID","CREATED_ON","LAST_UPDATED_BY_ID","SYSTEM_FROM","SYSTEM_TO"\n' +
+					'"KEY","TITLE","DESCRIPTION_MARKDOWN","IMAGE_ID","BLUEPRINT_STRING_SHA","CREATED_BY_ID","CREATED_ON","LAST_UPDATED_BY_ID","SYSTEM_FROM","SYSTEM_TO"\n' +
 					`"a","old","","img","${helloSha1}","alice","5","alice","5","6"\n` +
 					`"a","new","","img","${worldSha1}","alice","5","alice","6","253402300799999"\n`,
 				"BLUEPRINT_GAME_DATA_ENTITY.csv": `"SHA","POSITION","ENTITY","COUNT"\n"${worldSha1}","0","inserter","3"\n`,

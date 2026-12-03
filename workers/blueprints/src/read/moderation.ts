@@ -58,7 +58,7 @@ export const blueprintHistory = async (db: Database, key: string) =>
 			title: row?.title,
 			descriptionMarkdown: row?.descriptionMarkdown,
 			blueprintStringSha: row?.blueprintStringSha,
-			imgurImageId: row?.imgurImageId,
+			imageId: row?.imageId,
 			lastUpdatedById: version.lastUpdatedById,
 		};
 	});

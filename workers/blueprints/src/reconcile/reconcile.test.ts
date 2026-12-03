@@ -473,7 +473,7 @@ describe("reconcile", () =>
 		const images = async () =>
 			(
 				await env.DB.prepare(
-					"SELECT delete_hash, system_from, system_to FROM imgur_image ORDER BY system_from",
+					"SELECT imgur_delete_hash, system_from, system_to FROM image ORDER BY system_from",
 				).all()
 			).results.map((row) => Object.values(row).join(" | "));
 		// History: the blueprint was saved before t1, and the image row, stamped t1, lost its delete hash.
@@ -522,7 +522,7 @@ describe("reconcile", () =>
 		).toEqual(
 			{
 				before: [` | ${t1} | ${SYSTEM_TO_SENTINEL}`],
-				shadowDrift: [["imgur_image:updated"]],
+				shadowDrift: [["image:updated"]],
 				afterShadow: before,
 				repaired: [` | ${t1} | ${dumpTime}`, `from-dump | ${dumpTime} | ${SYSTEM_TO_SENTINEL}`],
 				afterLive: [
@@ -643,7 +643,7 @@ describe("reconcile", () =>
 		expect(
 			{
 				images: (
-					await env.DB.prepare("SELECT delete_hash, system_from FROM imgur_image ORDER BY system_from").all()
+					await env.DB.prepare("SELECT imgur_delete_hash, system_from FROM image ORDER BY system_from").all()
 				).results.map((row) => Object.values(row).join(" | ")),
 				versions: (
 					await env.DB.prepare("SELECT number, system_from FROM blueprint_version ORDER BY system_from").all()

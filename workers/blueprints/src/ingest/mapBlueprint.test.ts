@@ -1,8 +1,8 @@
 import {describe, expect, it} from "vite-plus/test";
 import fixtures from "./fixtures/blueprints.json";
-import {mapBlueprint, mergeImgurImages} from "./mapBlueprint.ts";
+import {mapBlueprint, mergeImages} from "./mapBlueprint.ts";
 import type {RealtimeBlueprint, RealtimeBlueprintPrivate} from "./realtime.ts";
-import type {BlueprintRows, ImgurImageRow} from "./rows.ts";
+import type {BlueprintRows, ImageRow} from "./rows.ts";
 
 interface BlueprintFixture
 {
@@ -16,9 +16,9 @@ interface BlueprintFixture
 
 interface DuplicateImageFixture
 {
-	imgurId: string;
+	id: string;
 	blueprints: Omit<BlueprintFixture, "case" | "expected">[];
-	expected: ImgurImageRow;
+	expected: ImageRow;
 }
 
 const byTagName = (rows: BlueprintRows) => (
@@ -81,7 +81,7 @@ describe("mapBlueprint", () =>
 			},
 		);
 
-		expect([kept?.imgurImage.deleteHash, replaced?.imgurImage.deleteHash]).toStrictEqual([
+		expect([kept?.image.imgurDeleteHash, replaced?.image.imgurDeleteHash]).toStrictEqual([
 			"from-image",
 			"from-private",
 		]);
@@ -174,11 +174,11 @@ describe("mapBlueprint", () =>
 	});
 });
 
-describe("mergeImgurImages", () =>
+describe("mergeImages", () =>
 {
-	it.each(fixtures.duplicateImages as unknown as DuplicateImageFixture[])("$imgurId", async (fixture) =>
+	it.each(fixtures.duplicateImages as unknown as DuplicateImageFixture[])("$id", async (fixture) =>
 	{
-		const images: ImgurImageRow[] = [];
+		const images: ImageRow[] = [];
 		for (const each of fixture.blueprints)
 		{
 			const rows = await mapBlueprint(
@@ -189,9 +189,9 @@ describe("mergeImgurImages", () =>
 					thumbnail: each.thumbnail,
 				},
 			);
-			images.push(rows!.imgurImage);
+			images.push(rows!.image);
 		}
 
-		expect(mergeImgurImages(images)).toStrictEqual([fixture.expected]);
+		expect(mergeImages(images)).toStrictEqual([fixture.expected]);
 	});
 });
