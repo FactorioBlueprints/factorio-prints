@@ -37,6 +37,7 @@
 		"copy-to-clipboard": "3.3.3",
 		"dayjs": "1.11.13",
 		"disqus-react": "1.1.6",
+		"dompurify": "3.5.0",
 		"fastestsmallesttextencoderdecoder": "1.0.22",
 		"firebase": "11.9.1",
 		"holderjs": "2.9.9",

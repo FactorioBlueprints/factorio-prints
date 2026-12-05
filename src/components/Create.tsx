@@ -9,7 +9,7 @@ import difference             from 'lodash/difference';
 import forEach                from 'lodash/forEach';
 import isEmpty                from 'lodash/isEmpty';
 import some                   from 'lodash/some';
-import {marked}               from 'marked';
+import renderMarkdown         from '../helpers/renderMarkdown';
 import PropTypes              from 'prop-types';
 import React, {PureComponent} from 'react';
 import Alert                  from 'react-bootstrap/Alert';
@@ -40,28 +40,6 @@ import * as selectors         from '../selectors';
 
 import PageHeader          from './PageHeader';
 import TagSuggestionButton from './TagSuggestionButton';
-
-const renderer = new marked.Renderer();
-renderer.table = (header, body) => `<table class="table table-striped table-bordered">
-<thead>
-${header}</thead>
-<tbody>
-${body}</tbody>
-</table>
-`;
-renderer.image = (href, title, text) =>
-	`<img src="${href}" alt="${text}" class="img-responsive">`;
-
-marked.setOptions({
-	renderer,
-	gfm        : true,
-	tables     : true,
-	breaks     : false,
-	pedantic   : false,
-	sanitize   : false,
-	smartLists : true,
-	smartypants: false,
-});
 
 class Create extends PureComponent
 {
@@ -135,7 +113,7 @@ class Create extends PureComponent
 				tags: blueprint.tags || Create.emptyTags,
 			};
 
-			const renderedMarkdown = marked(blueprint.descriptionMarkdown);
+			const renderedMarkdown = renderMarkdown(blueprint.descriptionMarkdown);
 			const parsedBlueprint  = this.parseBlueprint(blueprint.blueprintString);
 			const v15Decoded       = parsedBlueprint.getV15Decoded();
 
@@ -166,7 +144,7 @@ class Create extends PureComponent
 	handleDescriptionChanged = (event) =>
 	{
 		const descriptionMarkdown = event.target.value;
-		const renderedMarkdown    = marked(descriptionMarkdown);
+		const renderedMarkdown    = renderMarkdown(descriptionMarkdown);
 		this.setState({
 			renderedMarkdown,
 			blueprint: {
