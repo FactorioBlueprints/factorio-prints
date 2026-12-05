@@ -12,7 +12,6 @@ import difference from 'lodash/difference';
 import isArray from 'lodash/isArray';
 import isEmpty from 'lodash/isEmpty';
 import some from 'lodash/some';
-import {marked} from 'marked';
 import React, {useContext, useState} from 'react';
 import Alert from 'react-bootstrap/Alert';
 import Button from 'react-bootstrap/Button';
@@ -45,6 +44,7 @@ import {
 import buildImageUrl from '../helpers/buildImageUrl';
 import generateTagSuggestions from '../helpers/generateTagSuggestions';
 import scaleImage from '../helpers/ImageScaler';
+import renderMarkdown from '../helpers/renderMarkdown';
 import useBlueprint from '../hooks/useBlueprint';
 import useBlueprintStringSha from '../hooks/useBlueprintStringSha';
 import useIsModerator from '../hooks/useIsModerator';
@@ -209,7 +209,7 @@ function EfficientEditBlueprint() {
 	// TODO: Use onComplete instead?
 	React.useEffect(() => {
 		const blueprintData = data?.data as BlueprintData | undefined;
-		setRenderedMarkdown(blueprintData ? (marked(blueprintData.descriptionMarkdown) as string) : '');
+		setRenderedMarkdown(blueprintData ? renderMarkdown(blueprintData.descriptionMarkdown) : '');
 		setBlueprint(blueprintData);
 	}, [data?.data]);
 
@@ -489,7 +489,7 @@ function EfficientEditBlueprint() {
 			descriptionMarkdown,
 		};
 		setBlueprint(newBlueprint);
-		setRenderedMarkdown(marked(descriptionMarkdown) as string);
+		setRenderedMarkdown(renderMarkdown(descriptionMarkdown));
 	}
 
 	function handleDrop(droppedAcceptedFiles: File[], droppedRejectedFiles: FileRejection[]): void {
