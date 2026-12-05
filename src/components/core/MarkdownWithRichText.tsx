@@ -1,24 +1,6 @@
-import {marked, type Tokens} from 'marked';
 import React, {useMemo} from 'react';
+import renderMarkdown from '../../helpers/renderMarkdown';
 import RichText from './RichText';
-
-const renderer = new marked.Renderer();
-renderer.table = (token: Tokens.Table) => {
-	const header = token.header.map((cell) => `<th>${cell.text}</th>`).join('');
-	const body = token.rows.map((row) => `<tr>${row.map((cell) => `<td>${cell.text}</td>`).join('')}</tr>`).join('');
-	return `<table class="table table-striped table-bordered">
-<thead><tr>${header}</tr></thead>
-<tbody>${body}</tbody>
-</table>`;
-};
-renderer.image = (token: Tokens.Image) => `<img src="${token.href}" alt="${token.text}" class="img-responsive">`;
-
-marked.setOptions({
-	renderer,
-	gfm: true,
-	breaks: false,
-	pedantic: false,
-});
 
 function processTextContent(content: string): React.ReactNode[] {
 	const lines = content.split('\n');
@@ -348,7 +330,7 @@ function MarkdownWithRichText({markdown, className}: MarkdownWithRichTextProps) 
 	const content = useMemo(() => {
 		if (!markdown) return null;
 
-		const html = marked(markdown) as string;
+		const html = renderMarkdown(markdown);
 		return processHtmlWithRichText(html);
 	}, [markdown]);
 
