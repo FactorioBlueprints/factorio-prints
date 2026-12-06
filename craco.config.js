@@ -21,7 +21,7 @@ module.exports = {
                             },
                         },
                         sourcemaps: {
-                            deleteFilesAfterUpload: true,
+                            filesToDeleteAfterUpload: ["./build/**/*.map"],
                         },
                     })
                 );

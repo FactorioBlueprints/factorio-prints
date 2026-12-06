@@ -13,9 +13,7 @@ deploy-rsync-ui: install
     # Source maps are uploaded to Sentry during build, then deleted by the Sentry webpack plugin
     rsync -av build/ {{factorio_prints_dir}}/{{ui_module}}/src/main/resources/ui
     git -C {{factorio_prints_dir}} add {{ui_module}}/src/main/resources/ui
-    git -C {{factorio_prints_dir}} commit --no-verify --message "Upgrade UI to $(git log -n1 --pretty='%H %s')" || true
-    cd {{factorio_prints_dir}}/{{ui_module}} && just spotless json || true
-    j absorb
+    git -C {{factorio_prints_dir}} diff --cached --quiet || git -C {{factorio_prints_dir}} commit --message "Upgrade UI to $(git log -n1 --pretty='%H %s')"
     # git -C {{factorio_prints_dir}} push open-source HEAD:factorio.school
 
 # `npm run start`
