@@ -1,4 +1,3 @@
-// @vitest-environment node
 import {readFileSync} from "node:fs";
 import {zlibSync} from "fflate";
 import {describe, expect, it} from "vite-plus/test";
