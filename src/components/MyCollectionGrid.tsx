@@ -278,7 +278,7 @@ const MyCollectionGrid: React.FC = () =>
 				message="There was a problem loading your collection. Please try again later."
 			/>
 
-			<EmptyResults isEmpty={isEmpty} filteredTags={filteredTags}>
+			<EmptyResults isEmpty={isEmpty} hasTagFilters={filteredTags.length > 0}>
 				<p>
 					Your collection is empty. Use the <FontAwesomeIcon icon={faPlusSquare} /> icon on blueprints to add
 					prints you want in your export book.
