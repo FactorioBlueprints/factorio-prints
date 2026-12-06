@@ -153,72 +153,80 @@ export const fetchCdnWatermark = async (): Promise<Date | null> =>
 
 /**
  * A blueprint and its summary are stamped by separate server timestamps, so their lastUpdatedDate values
- * routinely differ by milliseconds (and by seconds in older data). A CDN copy that trails the summary by
- * less than this is treated as current; a real edit moves the summary by far more.
+ * routinely differ by milliseconds (and by seconds in older data). A copy from the CDN or the blueprints Worker
+ * that trails the summary by less than this is treated as current; a real edit moves the summary by far more.
  */
-const CDN_STALENESS_TOLERANCE_MS = 5000;
+const COPY_STALENESS_TOLERANCE_MS = 5000;
 
-const isCdnCopyCurrent = (
-	cdnLastUpdated: number | null | undefined,
+const isCopyCurrent = (
+	copyLastUpdated: number | null | undefined,
 	summaryLastUpdated: number | null | undefined,
 ): boolean =>
 {
-	if (cdnLastUpdated == null || summaryLastUpdated == null)
+	if (copyLastUpdated == null || summaryLastUpdated == null)
 	{
 		return false;
 	}
-	return summaryLastUpdated - cdnLastUpdated < CDN_STALENESS_TOLERANCE_MS;
+	return summaryLastUpdated - copyLastUpdated < COPY_STALENESS_TOLERANCE_MS;
 };
 
 const formatDate = (value: number | null | undefined): string =>
 	value ? format(new Date(value), "yyyy-MM-dd HH:mm:ss.SSS") : "missing";
 
-const logStaleCdnCopy = (
+/**
+ * The copy a source served, when it is as recent as the summary; null when the source had none or its copy is stale.
+ *
+ * @param source - The name the source goes by in the log ("CDN" or "Worker")
+ */
+const currentCopy = (
+	source: string,
 	blueprintId: string,
-	cdnLastUpdated: number | null | undefined,
+	copy: RawBlueprint | null,
 	summaryLastUpdated: number | null | undefined,
-): void =>
+): RawBlueprint | null =>
 {
-	if (cdnLastUpdated == null || summaryLastUpdated == null)
+	if (!copy)
+	{
+		return null;
+	}
+	const copyLastUpdated = copy.lastUpdatedDate;
+	if (isCopyCurrent(copyLastUpdated, summaryLastUpdated))
+	{
+		console.log(`Blueprint ${blueprintId} fetched from ${source} (dates match)`);
+		return copy;
+	}
+	if (copyLastUpdated == null || summaryLastUpdated == null)
 	{
 		console.log(
-			`Blueprint ${blueprintId} CDN data has missing dates (CDN: ${formatDate(cdnLastUpdated)}, Summary: ${formatDate(summaryLastUpdated)})`,
+			`Blueprint ${blueprintId} ${source} data has missing dates (${source}: ${formatDate(copyLastUpdated)}, Summary: ${formatDate(summaryLastUpdated)})`,
 		);
-		return;
+		return null;
 	}
 	console.log(
-		`Blueprint ${blueprintId} CDN data is stale by ${formatDistance(new Date(cdnLastUpdated), new Date(summaryLastUpdated))} (CDN: ${formatDate(cdnLastUpdated)}, Summary: ${formatDate(summaryLastUpdated)})`,
+		`Blueprint ${blueprintId} ${source} data is stale by ${formatDistance(new Date(copyLastUpdated), new Date(summaryLastUpdated))} (${source}: ${formatDate(copyLastUpdated)}, Summary: ${formatDate(summaryLastUpdated)})`,
 	);
+	return null;
 };
 
 /**
- * Fetches blueprint data from the CDN.
+ * Fetches a copy of a blueprint from somewhere cheaper to read than the Realtime Database.
  *
- * @param blueprintSummary - The blueprint summary containing the blueprint key
- * @returns The blueprint data from CDN or null if fetch fails
+ * @param url - Where the copy is served, in the Realtime Database's /blueprints/<key> shape
+ * @returns The blueprint, or null if the fetch fails for any reason, so the caller moves on to its next source
  */
-export const fetchBlueprintFromCdn = async (
-	blueprintSummary: EnrichedBlueprintSummary,
-): Promise<RawBlueprint | null> =>
+const fetchBlueprintCopy = async (url: string): Promise<RawBlueprint | null> =>
 {
 	try
 	{
-		const blueprintKey = blueprintSummary.key;
-		if (!blueprintKey)
-		{
-			return null;
-		}
-
-		const cdnUrl = getBlueprintCdnUrl(blueprintKey);
 		let response: Response;
 
 		try
 		{
-			response = await fetch(cdnUrl);
+			response = await fetch(url);
 		}
 		catch
 		{
-			// Network errors are expected for CDN - don't let them bubble to Sentry
+			// Network errors are expected for a copy - don't let them bubble to Sentry
 			return null;
 		}
 
@@ -244,6 +252,32 @@ export const fetchBlueprintFromCdn = async (
 		return null;
 	}
 };
+
+/**
+ * Fetches blueprint data from the CDN.
+ *
+ * @param blueprintSummary - The blueprint summary containing the blueprint key
+ * @returns The blueprint data from CDN or null if fetch fails
+ */
+export const fetchBlueprintFromCdn = async (
+	blueprintSummary: EnrichedBlueprintSummary,
+): Promise<RawBlueprint | null> =>
+{
+	const blueprintKey = blueprintSummary.key;
+	if (!blueprintKey)
+	{
+		return null;
+	}
+
+	return fetchBlueprintCopy(getBlueprintCdnUrl(blueprintKey));
+};
+
+/**
+ * The blueprints Worker's copy of a blueprint, which live ingest writes within seconds of a save under the summary's
+ * lastUpdatedDate. It serves what the CDN snapshot cannot: blueprints saved since the snapshot was taken.
+ */
+const getBlueprintWorkerUrl = (blueprintKey: string): string =>
+	`https://blueprints.factorioprints.com/blueprints/${encodeURIComponent(blueprintKey)}`;
 
 export interface UserData
 {
@@ -294,59 +328,43 @@ export const fetchBlueprint = async (
 		const watermarkDate = await fetchCdnWatermark();
 
 		// If we have both watermark and summary dates, check if CDN could have the data
-		if (watermarkDate && summaryLastUpdated)
+		const summaryDate = summaryLastUpdated ? new Date(summaryLastUpdated) : null;
+		if (watermarkDate && summaryDate && summaryDate > watermarkDate)
 		{
-			const summaryDate = new Date(summaryLastUpdated);
-
-			// If the blueprint is newer than the watermark, skip CDN entirely
-			if (summaryDate > watermarkDate)
-			{
-				const timeDiff = formatDistance(watermarkDate, summaryDate);
-				console.log(
-					`Blueprint ${blueprintId} is newer than CDN watermark by ${timeDiff}, skipping CDN (Blueprint: ${format(summaryDate, "yyyy-MM-dd HH:mm:ss.SSS")}, Watermark: ${format(watermarkDate, "yyyy-MM-dd HH:mm:ss.SSS")})`,
-				);
-			}
-			else
-			{
-				// Blueprint might be in CDN, attempt to fetch
-				const cdnBlueprint = await fetchBlueprintFromCdn(blueprintSummary);
-
-				if (cdnBlueprint)
-				{
-					// CDN fetch succeeded - compare lastUpdatedDate values
-					const cdnLastUpdated = cdnBlueprint.lastUpdatedDate;
-
-					if (isCdnCopyCurrent(cdnLastUpdated, summaryLastUpdated))
-					{
-						console.log(`Blueprint ${blueprintId} fetched from CDN (dates match)`);
-						return cdnBlueprint;
-					}
-
-					logStaleCdnCopy(blueprintId, cdnLastUpdated, summaryLastUpdated);
-				}
-			}
+			// The blueprint is newer than the watermark, skip CDN entirely
+			const timeDiff = formatDistance(watermarkDate, summaryDate);
+			console.log(
+				`Blueprint ${blueprintId} is newer than CDN watermark by ${timeDiff}, skipping CDN (Blueprint: ${format(summaryDate, "yyyy-MM-dd HH:mm:ss.SSS")}, Watermark: ${format(watermarkDate, "yyyy-MM-dd HH:mm:ss.SSS")})`,
+			);
 		}
 		else
 		{
-			// No watermark or no summary date - try CDN anyway
-			const cdnBlueprint = await fetchBlueprintFromCdn(blueprintSummary);
-
+			// Blueprint might be in CDN (or there is no watermark or no summary date) - try it
+			const cdnBlueprint = currentCopy(
+				"CDN",
+				blueprintId,
+				await fetchBlueprintFromCdn(blueprintSummary),
+				summaryLastUpdated,
+			);
 			if (cdnBlueprint)
 			{
-				// CDN fetch succeeded - compare lastUpdatedDate values
-				const cdnLastUpdated = cdnBlueprint.lastUpdatedDate;
-
-				if (isCdnCopyCurrent(cdnLastUpdated, summaryLastUpdated))
-				{
-					console.log(`Blueprint ${blueprintId} fetched from CDN (dates match)`);
-					return cdnBlueprint;
-				}
-
-				logStaleCdnCopy(blueprintId, cdnLastUpdated, summaryLastUpdated);
+				return cdnBlueprint;
 			}
 		}
 
-		// Fall back to Firebase if CDN was skipped, failed, or data was stale
+		// The blueprints Worker next, if CDN was skipped, failed, or data was stale
+		const workerBlueprint = currentCopy(
+			"Worker",
+			blueprintId,
+			await fetchBlueprintCopy(getBlueprintWorkerUrl(blueprintId)),
+			summaryLastUpdated,
+		);
+		if (workerBlueprint)
+		{
+			return workerBlueprint;
+		}
+
+		// Fall back to Firebase if the Worker does not have it yet, failed, or its data was stale
 		const blueprintRef = ref(getFirebaseDatabase(), `/blueprints/${blueprintId}/`);
 		const snapshot = await get(blueprintRef);
 

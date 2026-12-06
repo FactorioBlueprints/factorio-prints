@@ -343,12 +343,32 @@ const handleModerator = async (
 const BLUEPRINT_PATH = /^\/blueprints\/([^/]+)$/;
 const MODERATOR_PATH = /^\/moderator\/blueprints\/([^/]+)\/(history|restore)$/;
 
+/**
+ * Lets a page on one of the site's origins read the response cross-origin. The site's read sends no custom header, so
+ * the browser asks without a preflight and only this header decides whether the page sees the answer.
+ */
+const allowSiteOrigins = (request: Request, env: Env, response: Response): Response =>
+{
+	response.headers.set("vary", "origin");
+	const origin = request.headers.get("origin");
+	const siteOrigins = env.READ_ALLOWED_ORIGINS.split(",").map((siteOrigin) => siteOrigin.trim());
+	if (origin !== null && siteOrigins.includes(origin)) response.headers.set("access-control-allow-origin", origin);
+	return response;
+};
+
 /** The public read routes, which answer GET and HEAD. */
 const handleRead = async (request: Request, url: URL, env: Env): Promise<Response> =>
 {
 	if (url.pathname === "/blueprintSummaries") return handleSummaries(url, env);
 	const blueprintMatch = BLUEPRINT_PATH.exec(url.pathname);
-	if (blueprintMatch !== null) return handleBlueprint(request, env, decodeURIComponent(blueprintMatch[1]));
+	if (blueprintMatch !== null)
+	{
+		return allowSiteOrigins(
+			request,
+			env,
+			await handleBlueprint(request, env, decodeURIComponent(blueprintMatch[1])),
+		);
+	}
 	return error("not found", 404);
 };
 
