@@ -1,4 +1,4 @@
-import {useQuery, useQueryClient} from "@tanstack/react-query";
+import {useQuery} from "@tanstack/react-query";
 import {useCallback} from "react";
 import {fetchSummariesNewerThan} from "../api/firebase";
 import {getHighWatermark, updateHighWatermark} from "../localStorage";
@@ -9,8 +9,6 @@ const HIGH_WATERMARK_STALE_TIME = 2 * 60 * 1000; // 2 minutes
 
 export const useHighWatermarkSync = () =>
 {
-	const queryClient = useQueryClient();
-
 	const checkForNewBlueprints = useCallback(async (): Promise<RawBlueprintSummary[]> =>
 	{
 		const watermark = getHighWatermark();
@@ -35,16 +33,10 @@ export const useHighWatermarkSync = () =>
 			{
 				updateHighWatermark(latestDate);
 			}
-
-			queryClient.invalidateQueries(
-				{
-					queryKey: ["rawPaginatedBlueprintSummaries", "orderBy", "lastUpdatedDate"],
-				},
-			);
 		}
 
 		return newSummaries;
-	}, [queryClient]);
+	}, []);
 
 	return useQuery(
 		{
