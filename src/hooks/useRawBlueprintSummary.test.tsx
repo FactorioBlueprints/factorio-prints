@@ -1,12 +1,16 @@
 import {QueryClient, QueryClientProvider} from "@tanstack/react-query";
-import {renderHook, waitFor} from "@testing-library/react";
+import {renderHook} from "@testing-library/react";
 import type React from "react";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vite-plus/test";
 import {fetchBlueprintSummary} from "../api/firebase";
 import {useRawBlueprintSummary} from "./useRawBlueprintSummary";
+import {waitFor} from "./waitForHook";
 
 // Mock dependencies
-vi.mock("../api/firebase");
+vi.mock("../api/firebase", () => (
+{
+	fetchBlueprintSummary: vi.fn(),
+}));
 
 const createWrapper = () =>
 {
