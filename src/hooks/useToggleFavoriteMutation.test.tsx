@@ -1,8 +1,9 @@
-import {QueryClient, QueryClientProvider} from "@tanstack/react-query";
+import {type InfiniteData, QueryClient, QueryClientProvider} from "@tanstack/react-query";
 import {renderHook, waitFor} from "@testing-library/react";
 import {update as dbUpdate, ref} from "firebase/database";
 import {getFirebaseDatabase} from "../utils/firebaseDatabase";
 import type React from "react";
+import type {RawBlueprintSummaryPage} from "../schemas";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vite-plus/test";
 import {useToggleFavoriteMutation} from "./useToggleFavoriteMutation";
 
@@ -376,8 +377,61 @@ describe("useToggleFavoriteMutation", () =>
 				imgurType: "image/png",
 				numberOfFavorites: 5,
 			};
+			const neighborSummary =
+			{
+				title: "Neighbor Blueprint",
+				imgurId: "neighbor-imgur-id",
+				imgurType: "image/png",
+				numberOfFavorites: 2,
+			};
+			const otherPage: RawBlueprintSummaryPage =
+			{
+				data:
+				{
+					blueprint789:
+					{
+						title: "Other Blueprint",
+						imgurId: "other-imgur-id",
+						imgurType: "image/png",
+						numberOfFavorites: 1,
+					},
+				},
+				lastKey: null,
+				lastValue: null,
+				hasMore: false,
+			};
+			const pageParams = [
+				{
+					lastKey: null,
+					lastValue: null,
+				},
+				{
+					lastKey: "blueprint456",
+					lastValue: 1234567890,
+				},
+			];
+			const listingKey = ["blueprintSummaries", "orderByField", "lastUpdatedDate", "pageSize", 60];
 
 			queryClient.setQueryData(["blueprintSummaries", "blueprintId", "blueprint123"], existingSummary);
+			queryClient.setQueryData<InfiniteData<RawBlueprintSummaryPage>>(
+				listingKey,
+				{
+					pages: [
+						{
+							data:
+							{
+								blueprint123: existingSummary,
+								blueprint456: neighborSummary,
+							},
+							lastKey: "blueprint456",
+							lastValue: 1234567890,
+							hasMore: true,
+						},
+						otherPage,
+					],
+					pageParams,
+				},
+			);
 
 			const {result} = renderHook(
 				() => useToggleFavoriteMutation(),
@@ -398,13 +452,43 @@ describe("useToggleFavoriteMutation", () =>
 
 			await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
-			const updatedSummary = queryClient.getQueryData(["blueprintSummaries", "blueprintId", "blueprint123"]);
-			expect(updatedSummary).toEqual(
+			const listing = queryClient.getQueryData<InfiniteData<RawBlueprintSummaryPage>>(listingKey);
+			const updatedSummary =
+			{
+				title: "Test Blueprint",
+				imgurId: "test-imgur-id",
+				imgurType: "image/png",
+				numberOfFavorites: 6,
+			};
+			expect(
 				{
-					title: "Test Blueprint",
-					imgurId: "test-imgur-id",
-					imgurType: "image/png",
-					numberOfFavorites: 6,
+					summary: queryClient.getQueryData(["blueprintSummaries", "blueprintId", "blueprint123"]),
+					listing,
+					otherPageIsSameObject: listing?.pages[1] === otherPage,
+					listingIsInvalidated: queryClient.getQueryState(listingKey)?.isInvalidated,
+				},
+			).toStrictEqual(
+				{
+					summary: updatedSummary,
+					listing:
+					{
+						pages: [
+							{
+								data:
+								{
+									blueprint123: updatedSummary,
+									blueprint456: neighborSummary,
+								},
+								lastKey: "blueprint456",
+								lastValue: 1234567890,
+								hasMore: true,
+							},
+							otherPage,
+						],
+						pageParams,
+					},
+					otherPageIsSameObject: true,
+					listingIsInvalidated: false,
 				},
 			);
 		});
