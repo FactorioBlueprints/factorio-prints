@@ -301,8 +301,8 @@ importers:
         specifier: 6.0.0
         version: 6.0.0(firebase@13.4.0(@types/react@19.3.3)(react@19.3.1)(supports-color@10.2.2))
       '@sentry/vite-plugin':
-        specifier: 11.19.0
-        version: 11.19.0
+        specifier: 11.21.0
+        version: 11.21.0
       '@tanstack/router-cli':
         specifier: 1.168.1
         version: 1.168.1(supports-color@10.2.2)
@@ -2154,8 +2154,8 @@ packages:
     resolution: {integrity: sha512-hlgAT/dCWk7AaDX5plIdDWEHQ2XXRZf3iAPDawJ8jclQ2oCZnD3TMyhY/MfX08wkJKMFrPjU5mMTGTIGPRUuMw==}
     engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
 
-  '@sentry/bundler-plugins@11.19.0':
-    resolution: {integrity: sha512-3LV4rMfNEnlN7Cl+psHunf00xE78oml7x+IjyjFmGAuCAQlC2L8DUyzcV2k63oxAv/0M36RTNaSCN8R76DWhJw==}
+  '@sentry/bundler-plugins@11.21.0':
+    resolution: {integrity: sha512-Jzsm/lV6rCtNv8y8a1b8qOa8+acVdNOh3mVYoLYwv7NmrCcNRVTswzS22AZo0OuWhPQck0ZTRQjXUvoiOaI0bA==}
     engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
     peerDependencies:
       rollup: '>=3.2.0'
@@ -2169,10 +2169,6 @@ packages:
   '@sentry/conventions@0.36.0':
     resolution: {integrity: sha512-FedIjtJSiTZa3VARAds2ok7Q9Xt2LjrZJ1SeaxMvGhRgMw4V+eOaECGa/JbJWe30tw6yehE1W7T4HmgK5XJRTQ==}
     engines: {node: '>=14'}
-
-  '@sentry/core@11.19.0':
-    resolution: {integrity: sha512-5akJ7KtDY4FCcE1Wi7yMG+FZRZtb89ghEPUb/5ZKrwtt6w5Fki2PDzOBKPj9p9g9KK0EIX3vjTBNQcNPsAFBHA==}
-    engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
 
   '@sentry/core@11.21.0':
     resolution: {integrity: sha512-uF5NIMt/DASCC8aA/Ml2n3etoypEsQ2SHhwASieM1qkMeenEQgStRm+OCgyHniLgs3U8zeh2HBZGKFkfeXQ5Ow==}
@@ -2200,8 +2196,8 @@ packages:
     resolution: {integrity: sha512-dD/B7ZV1rf0KoSNwV5o4UwaXu2j4dl6HqyUzCHjKH2KMS8XUhDEJGfzmL22sXzXVJ4mmJ4jkdEAk68OnNKq01A==}
     engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
 
-  '@sentry/vite-plugin@11.19.0':
-    resolution: {integrity: sha512-t0bUcQ3vUwwC91PSCf0NSmAIAk1qw2AZ3XbyKhnN8L1rPQ8iQo4NUdVUFFpf7iw5i2F3Dkbbz/V76eozHr38rA==}
+  '@sentry/vite-plugin@11.21.0':
+    resolution: {integrity: sha512-oqIVuZ7BmNKNJCUBxInP4ePr0gZk2dPGB2uWZbFEK/N5KoX+apHd4V84CWUJWA2i9ZlntiE5PKepjG/rBDzbpQ==}
     engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
 
   '@sindresorhus/is@4.6.0':
@@ -4763,8 +4759,8 @@ packages:
       kerberos:
         optional: true
 
-  minimatch@11.0.10:
-    resolution: {integrity: sha512-L3/cjhQ5E6lft0VCp/2mO3Ic74RnutKy3rz7iGwp/6w1hKcO262g2rbfacFyw6eBig5OdI0nu5PpuA0/WQs9Tw==}
+  minimatch@11.0.9:
+    resolution: {integrity: sha512-KCFkfyjqerNlSstjlhIGNXIKZGA/6O4V4RlhZ+Dsr621SPPw0mzlypE9D9ZOoPiVefHID+j7/XuMMlqfD/F60Q==}
     engines: {node: 20 || >=22}
 
   minimatch@3.1.5:
@@ -7814,9 +7810,9 @@ snapshots:
       '@sentry/replay': 11.21.0
       '@sentry/replay-canvas': 11.21.0
 
-  '@sentry/bundler-plugins@11.19.0':
+  '@sentry/bundler-plugins@11.21.0':
     dependencies:
-      '@sentry/core': 11.19.0
+      '@sentry/core': 11.21.0
       dotenv: 17.4.2
       glob: 14.0.4
       magic-string: 1.4.5
@@ -7824,10 +7820,6 @@ snapshots:
       sentry: 0.50.0
 
   '@sentry/conventions@0.36.0': {}
-
-  '@sentry/core@11.19.0':
-    dependencies:
-      '@sentry/conventions': 0.36.0
 
   '@sentry/core@11.21.0':
     dependencies:
@@ -7854,9 +7846,9 @@ snapshots:
       '@sentry/browser-utils': 11.21.0
       '@sentry/core': 11.21.0
 
-  '@sentry/vite-plugin@11.19.0':
+  '@sentry/vite-plugin@11.21.0':
     dependencies:
-      '@sentry/bundler-plugins': 11.19.0
+      '@sentry/bundler-plugins': 11.21.0
     transitivePeerDependencies:
       - rollup
       - webpack
@@ -9753,7 +9745,7 @@ snapshots:
 
   glob@14.0.4:
     dependencies:
-      minimatch: 11.0.10
+      minimatch: 11.0.9
       minipass: 7.1.3
       path-scurry: 3.0.0
 
@@ -10642,7 +10634,7 @@ snapshots:
       - bufferutil
       - utf-8-validate
 
-  minimatch@11.0.10:
+  minimatch@11.0.9:
     dependencies:
       '@isaacs/nonrecursive-glob-match': 1.1.0
       brace-expansion: 5.0.12
