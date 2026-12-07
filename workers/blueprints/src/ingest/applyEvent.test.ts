@@ -20,8 +20,8 @@ import
 	votes,
 } from "../tables.ts";
 import {SYSTEM_TO_SENTINEL} from "../temporal/columns.ts";
-import {findCurrent, history} from "../temporal/temporal.ts";
-import {applyEvent, type EventResult} from "./applyEvent.ts";
+import {findCurrent, history, type Outcome, type RowChange} from "../temporal/temporal.ts";
+import {applyEvent} from "./applyEvent.ts";
 import type {IngestEvent} from "./events.ts";
 import fixtures from "./fixtures/blueprints.json";
 import type {RealtimeBlueprint, RealtimeBlueprintPrivate} from "./realtime.ts";
@@ -47,6 +47,14 @@ const title = fixture.expected.blueprint.title as string;
 const byKey =
 {
 	key,
+};
+const another =
+{
+	key: "another",
+};
+const byImgurId =
+{
+	imgurId: fixture.blueprint.image!.id,
 };
 
 const t1 = Date.UTC(2026, 10, 9, 12, 0, 0, 0);
@@ -111,12 +119,41 @@ const versionRow = (number: number, from: number, to?: number) => (
 	...during(from, to),
 });
 
-/** An event's result with each change reduced to its table and outcome. The rows behind them are asserted from the tables. */
-const summary = (result: EventResult) => (
+/** One row's entry in an event's result. */
+const change = (table: string, rowKey: Record<string, unknown>, outcome: Outcome): RowChange => (
 {
-	...result,
-	changes: result.changes.map((change) => `${change.table} ${change.outcome}`),
+	table,
+	key: rowKey,
+	outcome,
 });
+
+/** A save reports the fixture's tags in the order the blueprint lists them. */
+const savedTagChanges = (outcome: Outcome, blueprintKey = key) =>
+	fixture.expected.blueprintTags.map((tag) =>
+		change(
+			"blueprint_tag",
+			{
+				...tag,
+				blueprintKey,
+			},
+			outcome,
+		),
+	);
+
+/** The change to one of the blueprint's tags, written as in `tagHistory`. Removed tags are reported in key order. */
+const tagChange = (tag: string, outcome: Outcome) =>
+{
+	const [tagCategory, tagName] = tag.split("/");
+	return change(
+		"blueprint_tag",
+		{
+			blueprintKey: key,
+			tagCategory,
+			tagName,
+		},
+		outcome,
+	);
+};
 
 const tagHistory = async () =>
 	(
@@ -141,24 +178,64 @@ describe("blueprint events", () =>
 {
 	it("phase in the whole composite at the event time, with the string in R2 and its game data in D1", async () =>
 	{
-		expect(summary(await saveBlueprint(t1))).toStrictEqual(
+		// The string holds one blueprint, at position 1, and each row parsed from it is keyed by one more column.
+		const bySha =
+		{
+			sha,
+		};
+		const gameData =
+		{
+			sha,
+			position: "1",
+		};
+		const parsed = (table: string, column: string, value: unknown) =>
+			change(
+				table,
+				{
+					...gameData,
+					[column]: value,
+				},
+				"inserted",
+			);
+
+		expect(await saveBlueprint(t1)).toStrictEqual(
 			{
 				status: "applied",
 				changes: [
-					"blueprint inserted",
-					"blueprint_tag inserted",
-					"blueprint_tag inserted",
-					"blueprint_tag inserted",
-					"blueprint_tag inserted",
-					"blueprint_private_data inserted",
-					"imgur_image inserted",
-					"blueprint_version inserted",
-					"blueprint_string inserted",
-					"blueprint_game_data inserted",
-					"blueprint_game_data_icon inserted",
-					"blueprint_game_data_recipe inserted",
-					...Array<string>(15).fill("blueprint_game_data_entity inserted"),
-					"blueprint_string_mod inserted",
+					change("blueprint", byKey, "inserted"),
+					...savedTagChanges("inserted"),
+					change("blueprint_private_data", byKey, "inserted"),
+					change("imgur_image", byImgurId, "inserted"),
+					change("blueprint_version", byKey, "inserted"),
+					change("blueprint_string", bySha, "inserted"),
+					change("blueprint_game_data", gameData, "inserted"),
+					parsed("blueprint_game_data_icon", "index", 1),
+					parsed("blueprint_game_data_recipe", "recipe", "processing-unit"),
+					...[
+						"pipe-to-ground",
+						"pipe",
+						"turbo-transport-belt",
+						"turbo-splitter",
+						"turbo-underground-belt",
+						"bulk-inserter",
+						"decider-combinator",
+						"recycler",
+						"straight-rail",
+						"cargo-wagon",
+						"electromagnetic-plant",
+						"constant-combinator",
+						"beacon",
+						"locomotive",
+						"train-stop",
+					].map((entity) => parsed("blueprint_game_data_entity", "entity", entity)),
+					change(
+						"blueprint_string_mod",
+						{
+							blueprintStringSha: sha,
+							modPackName: "unknown",
+						},
+						"inserted",
+					),
 				],
 			},
 		);
@@ -170,15 +247,7 @@ describe("blueprint events", () =>
 				...during(t1),
 			},
 		);
-		expect(
-			await findCurrent(
-				db,
-				imgurImages,
-				{
-					imgurId: "Kq7amGs",
-				},
-			),
-		).toStrictEqual(
+		expect(await findCurrent(db, imgurImages, byImgurId)).toStrictEqual(
 			{
 				...fixture.expected.imgurImage,
 				...during(t1),
@@ -218,17 +287,14 @@ describe("blueprint events", () =>
 		await saveBlueprint(t1);
 		const replay = await saveBlueprint(t1);
 
-		expect(summary(replay)).toStrictEqual(
+		expect(replay).toStrictEqual(
 			{
 				status: "applied",
 				changes: [
-					"blueprint unchanged",
-					"blueprint_tag unchanged",
-					"blueprint_tag unchanged",
-					"blueprint_tag unchanged",
-					"blueprint_tag unchanged",
-					"blueprint_private_data unchanged",
-					"imgur_image unchanged",
+					change("blueprint", byKey, "unchanged"),
+					...savedTagChanges("unchanged"),
+					change("blueprint_private_data", byKey, "unchanged"),
+					change("imgur_image", byImgurId, "unchanged"),
 				],
 			},
 		);
@@ -239,10 +305,24 @@ describe("blueprint events", () =>
 	it("make exactly one new version for one later save", async () =>
 	{
 		await saveBlueprint(t1);
-		await saveBlueprint(
-			t2,
+
+		expect(
+			await saveBlueprint(
+				t2,
+				{
+					title: "Renamed",
+				},
+			),
+		).toStrictEqual(
 			{
-				title: "Renamed",
+				status: "applied",
+				changes: [
+					change("blueprint", byKey, "updated"),
+					...savedTagChanges("unchanged"),
+					change("blueprint_private_data", byKey, "unchanged"),
+					change("imgur_image", byImgurId, "unchanged"),
+					change("blueprint_version", byKey, "updated"),
+				],
 			},
 		);
 
@@ -275,44 +355,36 @@ describe("blueprint events", () =>
 			},
 		);
 
-		expect(summary(collision)).toStrictEqual(
+		expect(collision).toStrictEqual(
 			{
 				status: "conflict",
 				changes: [
-					"blueprint conflict",
-					"blueprint_tag unchanged",
-					"blueprint_tag unchanged",
-					"blueprint_tag unchanged",
-					"blueprint_tag unchanged",
-					"blueprint_private_data unchanged",
-					"imgur_image unchanged",
-					"blueprint_version conflict",
+					change("blueprint", byKey, "conflict"),
+					...savedTagChanges("unchanged"),
+					change("blueprint_private_data", byKey, "unchanged"),
+					change("imgur_image", byImgurId, "unchanged"),
+					change("blueprint_version", byKey, "conflict"),
 				],
 			},
 		);
 		expect(await history(db, blueprints, byKey)).toStrictEqual([blueprintRow("First", t1)]);
 
 		expect(
-			summary(
-				await saveBlueprint(
-					t1 + 1,
-					{
-						title: "Second",
-					},
-				),
+			await saveBlueprint(
+				t1 + 1,
+				{
+					title: "Second",
+				},
 			),
 		).toStrictEqual(
 			{
 				status: "applied",
 				changes: [
-					"blueprint updated",
-					"blueprint_tag unchanged",
-					"blueprint_tag unchanged",
-					"blueprint_tag unchanged",
-					"blueprint_tag unchanged",
-					"blueprint_private_data unchanged",
-					"imgur_image unchanged",
-					"blueprint_version updated",
+					change("blueprint", byKey, "updated"),
+					...savedTagChanges("unchanged"),
+					change("blueprint_private_data", byKey, "unchanged"),
+					change("imgur_image", byImgurId, "unchanged"),
+					change("blueprint_version", byKey, "updated"),
 				],
 			},
 		);
@@ -332,18 +404,16 @@ describe("blueprint events", () =>
 		);
 
 		expect(
-			summary(
-				await saveBlueprint(
-					t1,
-					{
-						title: "Older",
-					},
-				),
+			await saveBlueprint(
+				t1,
+				{
+					title: "Older",
+				},
 			),
 		).toStrictEqual(
 			{
 				status: "skipped-stale",
-				changes: ["blueprint_version skipped-stale"],
+				changes: [change("blueprint_version", byKey, "skipped-stale")],
 			},
 		);
 		expect(await history(db, blueprints, byKey)).toStrictEqual([blueprintRow("Newer", t2)]);
@@ -354,10 +424,26 @@ describe("blueprint events", () =>
 	{
 		await saveBlueprint(t1);
 		// A later save that only changes the tags leaves the blueprint row itself at t1.
-		await saveBlueprint(
-			t3,
+		expect(
+			await saveBlueprint(
+				t3,
+				{
+					tags: ["/general/tileable/"],
+				},
+			),
+		).toStrictEqual(
 			{
-				tags: ["/general/tileable/"],
+				status: "applied",
+				changes: [
+					change("blueprint", byKey, "unchanged"),
+					tagChange("general/tileable", "unchanged"),
+					tagChange("mods/vanilla", "phased-out"),
+					tagChange("version/0,15", "phased-out"),
+					tagChange("version/2,0", "phased-out"),
+					change("blueprint_private_data", byKey, "unchanged"),
+					change("imgur_image", byImgurId, "unchanged"),
+					change("blueprint_version", byKey, "updated"),
+				],
 			},
 		);
 
@@ -377,9 +463,14 @@ describe("blueprint events", () =>
 			},
 		);
 
+		const stale =
+		{
+			status: "skipped-stale",
+			changes: [change("blueprint_version", byKey, "skipped-stale")],
+		};
 		expect(
 			{
-				results: [summary(older), summary(deletion)],
+				results: [older, deletion],
 				blueprints: await history(db, blueprints, byKey),
 				tags: await tagHistory(),
 				versions: await history(db, blueprintVersions, byKey),
@@ -391,16 +482,7 @@ describe("blueprint events", () =>
 			},
 		).toStrictEqual(
 			{
-				results: [
-					{
-						status: "skipped-stale",
-						changes: ["blueprint_version skipped-stale"],
-					},
-					{
-						status: "skipped-stale",
-						changes: ["blueprint_version skipped-stale"],
-					},
-				],
+				results: [stale, stale],
 				blueprints: [blueprintRow(title, t1)],
 				tags: [
 					["general/tileable", t1, SYSTEM_TO_SENTINEL],
@@ -428,32 +510,37 @@ describe("blueprint events", () =>
 		);
 
 		// Another blueprint with the same image, saved earlier.
-		await apply(
-			{
-				type: "blueprint",
-				eventTime: t1,
-				key: "another",
-				blueprint:
+		expect(
+			await apply(
 				{
-					...fixture.blueprint,
-					image:
+					type: "blueprint",
+					eventTime: t1,
+					key: "another",
+					blueprint:
 					{
-						...fixture.blueprint.image!,
-						deletehash: "older",
+						...fixture.blueprint,
+						image:
+						{
+							...fixture.blueprint.image!,
+							deletehash: "older",
+						},
 					},
 				},
+			),
+		).toStrictEqual(
+			{
+				status: "applied",
+				changes: [
+					change("blueprint", another, "inserted"),
+					...savedTagChanges("inserted", "another"),
+					change("blueprint_private_data", another, "inserted"),
+					change("imgur_image", byImgurId, "skipped-stale"),
+					change("blueprint_version", another, "inserted"),
+				],
 			},
 		);
 
-		expect(
-			await history(
-				db,
-				imgurImages,
-				{
-					imgurId: fixture.blueprint.image!.id,
-				},
-			),
-		).toStrictEqual([
+		expect(await history(db, imgurImages, byImgurId)).toStrictEqual([
 			{
 				...fixture.expected.imgurImage,
 				deleteHash: "newer",
@@ -467,27 +554,25 @@ describe("blueprint events", () =>
 		await saveBlueprint(t1);
 
 		expect(
-			summary(
-				await apply(
-					{
-						type: "blueprint",
-						eventTime: t2,
-						key,
-						blueprint: null,
-					},
-				),
+			await apply(
+				{
+					type: "blueprint",
+					eventTime: t2,
+					key,
+					blueprint: null,
+				},
 			),
 		).toStrictEqual(
 			{
 				status: "applied",
 				changes: [
-					"blueprint phased-out",
-					"blueprint_tag phased-out",
-					"blueprint_tag phased-out",
-					"blueprint_tag phased-out",
-					"blueprint_tag phased-out",
-					"blueprint_private_data phased-out",
-					"blueprint_version phased-out",
+					change("blueprint", byKey, "phased-out"),
+					tagChange("general/tileable", "phased-out"),
+					tagChange("mods/vanilla", "phased-out"),
+					tagChange("version/0,15", "phased-out"),
+					tagChange("version/2,0", "phased-out"),
+					change("blueprint_private_data", byKey, "phased-out"),
+					change("blueprint_version", byKey, "phased-out"),
 				],
 			},
 		);
@@ -533,28 +618,31 @@ describe("blueprint events", () =>
 		await saveBlueprint(t1);
 		const gameDataRows = await count("blueprint_game_data");
 
-		await apply(
+		expect(
+			await apply(
+				{
+					type: "blueprint",
+					eventTime: t2,
+					key: "another",
+					blueprint: fixture.blueprint,
+				},
+			),
+		).toStrictEqual(
 			{
-				type: "blueprint",
-				eventTime: t2,
-				key: "another",
-				blueprint: fixture.blueprint,
+				status: "applied",
+				changes: [
+					change("blueprint", another, "inserted"),
+					...savedTagChanges("inserted", "another"),
+					change("blueprint_private_data", another, "inserted"),
+					change("imgur_image", byImgurId, "unchanged"),
+					change("blueprint_version", another, "inserted"),
+				],
 			},
 		);
 
 		expect(await count("blueprint_string")).toBe(1);
 		expect(await count("blueprint_game_data")).toBe(gameDataRows);
-		expect(
-			(
-				await findCurrent(
-					db,
-					blueprints,
-					{
-						key: "another",
-					},
-				)
-			)?.blueprintStringSha,
-		).toBe(sha);
+		expect((await findCurrent(db, blueprints, another))?.blueprintStringSha).toBe(sha);
 	});
 });
 
@@ -591,10 +679,20 @@ describe("vote and collection events", () =>
 
 	it("phase a favorite in as an up vote and out again", async () =>
 	{
-		await vote(t2, "alice", true);
+		expect(await vote(t2, "alice", true)).toStrictEqual(
+			{
+				status: "applied",
+				changes: [change("vote", aliceVote, "inserted")],
+			},
+		);
 		expect(await history(db, votes, aliceVote)).toStrictEqual([voteRow(t2)]);
 
-		await vote(t3, "alice", false);
+		expect(await vote(t3, "alice", false)).toStrictEqual(
+			{
+				status: "applied",
+				changes: [change("vote", aliceVote, "phased-out")],
+			},
+		);
 		expect(await history(db, votes, aliceVote)).toStrictEqual([voteRow(t2, t3)]);
 	});
 
@@ -622,10 +720,10 @@ describe("vote and collection events", () =>
 		await vote(t2, "alice", true);
 		const replay = await vote(t2, "alice", true);
 
-		expect(summary(replay)).toStrictEqual(
+		expect(replay).toStrictEqual(
 			{
 				status: "applied",
-				changes: ["vote unchanged"],
+				changes: [change("vote", aliceVote, "unchanged")],
 			},
 		);
 		expect(await history(db, votes, aliceVote)).toStrictEqual([voteRow(t2)]);
@@ -635,10 +733,10 @@ describe("vote and collection events", () =>
 	{
 		await vote(t3, "alice", true);
 
-		expect(summary(await vote(t2, "alice", false))).toStrictEqual(
+		expect(await vote(t2, "alice", false)).toStrictEqual(
 			{
 				status: "skipped-stale",
-				changes: ["vote skipped-stale"],
+				changes: [change("vote", aliceVote, "skipped-stale")],
 			},
 		);
 		expect(await history(db, votes, aliceVote)).toStrictEqual([voteRow(t3)]);
@@ -656,7 +754,12 @@ describe("vote and collection events", () =>
 				},
 			);
 
-		await collect(t2, true);
+		expect(await collect(t2, true)).toStrictEqual(
+			{
+				status: "applied",
+				changes: [change("blueprint_collection_entry", aliceVote, "inserted")],
+			},
+		);
 		expect(await history(db, blueprintCollectionEntries, aliceVote)).toStrictEqual([
 			{
 				...aliceVote,
@@ -664,7 +767,12 @@ describe("vote and collection events", () =>
 			},
 		]);
 
-		await collect(t3, false);
+		expect(await collect(t3, false)).toStrictEqual(
+			{
+				status: "applied",
+				changes: [change("blueprint_collection_entry", aliceVote, "phased-out")],
+			},
+		);
 		expect(await history(db, blueprintCollectionEntries, aliceVote)).toStrictEqual([
 			{
 				...aliceVote,
@@ -725,7 +833,12 @@ describe("comment events", () =>
 			...during(from, to),
 		});
 
-		await comment(t2, "Nice");
+		expect(await comment(t2, "Nice")).toStrictEqual(
+			{
+				status: "applied",
+				changes: [change("comment", c1, "inserted"), change("comment_version", c1, "inserted")],
+			},
+		);
 		expect(
 			{
 				comments: await history(db, comments, c1),
@@ -738,7 +851,12 @@ describe("comment events", () =>
 			},
 		);
 
-		await comment(t3, "Nicer");
+		expect(await comment(t3, "Nicer")).toStrictEqual(
+			{
+				status: "applied",
+				changes: [change("comment", c1, "updated"), change("comment_version", c1, "updated")],
+			},
+		);
 		expect(
 			{
 				comments: await history(db, comments, c1),
@@ -751,7 +869,12 @@ describe("comment events", () =>
 			},
 		);
 
-		await comment(t3 + 1, null);
+		expect(await comment(t3 + 1, null)).toStrictEqual(
+			{
+				status: "applied",
+				changes: [change("comment", c1, "phased-out"), change("comment_version", c1, "phased-out")],
+			},
+		);
 		expect(
 			{
 				comments: await history(db, comments, c1),
@@ -779,19 +902,46 @@ describe("moderator and tag list events", () =>
 				},
 			);
 
-		await moderators(
-			t1,
+		const administrator = (userId: string) => (
+		{
+			userId,
+			userRole: "administrator",
+		});
+
+		expect(
+			await moderators(
+				t1,
+				{
+					alice: true,
+					bob: true,
+				},
+			),
+		).toStrictEqual(
 			{
-				alice: true,
-				bob: true,
+				status: "applied",
+				changes: [
+					change("user_entitlement", administrator("alice"), "inserted"),
+					change("user_entitlement", administrator("bob"), "inserted"),
+				],
 			},
 		);
-		await moderators(
-			t2,
+		expect(
+			await moderators(
+				t2,
+				{
+					alice: true,
+					carol: true,
+					dave: false,
+				},
+			),
+		).toStrictEqual(
 			{
-				alice: true,
-				carol: true,
-				dave: false,
+				status: "applied",
+				changes: [
+					change("user_entitlement", administrator("alice"), "unchanged"),
+					change("user_entitlement", administrator("carol"), "inserted"),
+					change("user_entitlement", administrator("bob"), "phased-out"),
+				],
 			},
 		);
 
@@ -823,24 +973,48 @@ describe("moderator and tag list events", () =>
 				},
 			);
 
-		await tagList(
-			t1,
-			{
-				belt:
+		const belt = (name: string) => (
+		{
+			category: "belt",
+			name,
+		});
+
+		expect(
+			await tagList(
+				t1,
 				{
-					balancer: {},
-					tap: {},
+					belt:
+					{
+						balancer: {},
+						tap: {},
+					},
 				},
+			),
+		).toStrictEqual(
+			{
+				status: "applied",
+				changes: [change("tag", belt("balancer"), "inserted"), change("tag", belt("tap"), "inserted")],
 			},
 		);
-		await tagList(
-			t2,
-			{
-				belt:
+		expect(
+			await tagList(
+				t2,
 				{
-					tap: {},
-					prioritizer: {},
+					belt:
+					{
+						tap: {},
+						prioritizer: {},
+					},
 				},
+			),
+		).toStrictEqual(
+			{
+				status: "applied",
+				changes: [
+					change("tag", belt("tap"), "unchanged"),
+					change("tag", belt("prioritizer"), "inserted"),
+					change("tag", belt("balancer"), "phased-out"),
+				],
 			},
 		);
 
@@ -918,10 +1092,13 @@ describe("user events", () =>
 
 	it("combine the Realtime profile's display fields with the Admin SDK record's provider fields", async () =>
 	{
-		expect(summary(await user(t1))).toStrictEqual(
+		expect(await user(t1)).toStrictEqual(
 			{
 				status: "applied",
-				changes: ["firebase_user inserted", "firebase_user_version inserted"],
+				changes: [
+					change("firebase_user", alice, "inserted"),
+					change("firebase_user_version", alice, "inserted"),
+				],
 			},
 		);
 
@@ -931,32 +1108,26 @@ describe("user events", () =>
 
 	it("version a rename once, and change nothing on replay", async () =>
 	{
+		const renamed =
+		{
+			profile:
+			{
+				...profile,
+				displayName: "Alice L.",
+			},
+		};
 		await user(t1);
-		await user(
-			t2,
-			{
-				profile:
-				{
-					...profile,
-					displayName: "Alice L.",
-				},
-			},
-		);
-		const replay = await user(
-			t2,
-			{
-				profile:
-				{
-					...profile,
-					displayName: "Alice L.",
-				},
-			},
-		);
 
-		expect(summary(replay)).toStrictEqual(
+		expect(await user(t2, renamed)).toStrictEqual(
 			{
 				status: "applied",
-				changes: ["firebase_user unchanged"],
+				changes: [change("firebase_user", alice, "updated"), change("firebase_user_version", alice, "updated")],
+			},
+		);
+		expect(await user(t2, renamed)).toStrictEqual(
+			{
+				status: "applied",
+				changes: [change("firebase_user", alice, "unchanged")],
 			},
 		);
 		expect(await history(db, firebaseUsers, alice)).toStrictEqual([
@@ -974,22 +1145,20 @@ describe("user events", () =>
 		await user(t2);
 
 		expect(
-			summary(
-				await user(
-					t1,
+			await user(
+				t1,
+				{
+					profile:
 					{
-						profile:
-						{
-							...profile,
-							displayName: "Old",
-						},
+						...profile,
+						displayName: "Old",
 					},
-				),
+				},
 			),
 		).toStrictEqual(
 			{
 				status: "skipped-stale",
-				changes: ["firebase_user skipped-stale"],
+				changes: [change("firebase_user", alice, "skipped-stale")],
 			},
 		);
 		expect(await history(db, firebaseUsers, alice)).toStrictEqual([userRow("Alice", t2)]);
@@ -1021,11 +1190,23 @@ describe("user events", () =>
 		);
 		await user(t1);
 
-		await user(
-			t2,
+		expect(
+			await user(
+				t2,
+				{
+					profile: null,
+					authUser: null,
+				},
+			),
+		).toStrictEqual(
 			{
-				profile: null,
-				authUser: null,
+				status: "applied",
+				changes: [
+					change("firebase_user", alice, "updated"),
+					change("firebase_user_version", alice, "updated"),
+					change("vote", aliceEntry, "phased-out"),
+					change("blueprint_collection_entry", aliceEntry, "phased-out"),
+				],
 			},
 		);
 
