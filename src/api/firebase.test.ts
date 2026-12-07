@@ -465,6 +465,10 @@ describe("firebase API", () =>
 			favorites: {},
 		};
 
+		const watermarkUrl = "https://factorio-blueprint-firebase-cdn.pages.dev/firebase_cdn_watermark.txt";
+		const cdnUrl = "https://factorio-blueprint-firebase-cdn.pages.dev/-kn/-KnQ865j-qQ21WoUPbd3.json";
+		const workerUrl = "https://blueprints.factorioprints.com/blueprints/-KnQ865j-qQ21WoUPbd3";
+
 		beforeEach(() =>
 		{
 			globalThis.fetch = vi.fn();
@@ -478,48 +482,78 @@ describe("firebase API", () =>
 			clearWatermarkCache();
 		});
 
-		it("should skip CDN when blueprint is newer than watermark", async () =>
+		it("should read a blueprint newer than the watermark from the Worker, skipping the CDN and Firebase", async () =>
 		{
 			// Watermark is older than blueprint
-			const watermarkDate = "2024-05-25T04:18:36Z";
-			vi.mocked(globalThis.fetch).mockResolvedValueOnce(
-				{
-					ok: true,
-					text: async () => watermarkDate,
-				} as unknown as Response,
-			);
-
-			// Mock Firebase response
-			const mockSnapshot =
-			{
-				exists: () => true,
-				val: () => mockBlueprint,
-			};
-			vi.mocked(get).mockResolvedValue(mockSnapshot as any);
+			vi.mocked(globalThis.fetch)
+				.mockResolvedValueOnce(
+					{
+						ok: true,
+						text: async () => "2024-05-25T04:18:36Z",
+					} as unknown as Response,
+				)
+				.mockResolvedValueOnce(
+					{
+						ok: true,
+						json: async () => mockBlueprint,
+					} as unknown as Response,
+				);
 
 			const consoleLogSpy = vi.spyOn(console, "log").mockImplementation(() => {});
 
 			const result = await fetchBlueprint(mockBlueprintId, mockBlueprintSummary);
 
-			// Should fetch watermark
-			expect(globalThis.fetch).toHaveBeenCalledTimes(1);
-			expect(globalThis.fetch).toHaveBeenCalledWith(
-				"https://factorio-blueprint-firebase-cdn.pages.dev/firebase_cdn_watermark.txt",
+			expect(vi.mocked(globalThis.fetch).mock.calls).toStrictEqual([[watermarkUrl], [workerUrl]]);
+			expect(get).not.toHaveBeenCalled();
+			expect(result).toStrictEqual(mockBlueprint);
+			expect(consoleLogSpy.mock.calls).toStrictEqual([
+				[expect.stringContaining("Blueprint -KnQ865j-qQ21WoUPbd3 is newer than CDN watermark")],
+				["Blueprint -KnQ865j-qQ21WoUPbd3 fetched from Worker (dates match)"],
+			]);
+
+			consoleLogSpy.mockRestore();
+		});
+
+		it.each([
+			[
+				"is unreachable",
+				() => vi.mocked(globalThis.fetch).mockRejectedValueOnce(new TypeError("Failed to fetch")),
+			],
+			[
+				"answers 503",
+				() =>
+					vi.mocked(globalThis.fetch).mockResolvedValueOnce(
+						{
+							ok: false,
+							status: 503,
+							statusText: "Service Unavailable",
+						} as unknown as Response,
+					),
+			],
+		])("should fall back to Firebase when the Worker %s", async (_failure, mockWorkerFailure) =>
+		{
+			vi.mocked(globalThis.fetch).mockResolvedValueOnce(
+				{
+					ok: true,
+					text: async () => "2024-05-25T04:18:36Z",
+				} as unknown as Response,
+			);
+			mockWorkerFailure();
+			vi.mocked(get).mockResolvedValue(
+				{
+					exists: () => true,
+					val: () => mockBlueprint,
+				} as any,
 			);
 
-			// Should NOT fetch from CDN
-			expect(globalThis.fetch).not.toHaveBeenCalledWith(
-				"https://factorio-blueprint-firebase-cdn.pages.dev/-kn/-KnQ865j-qQ21WoUPbd3.json",
-			);
+			const consoleLogSpy = vi.spyOn(console, "log").mockImplementation(() => {});
 
-			// Should fetch from Firebase
-			expect(get).toHaveBeenCalled();
-			expect(result).toEqual(mockBlueprint);
+			const result = await fetchBlueprint(mockBlueprintId, mockBlueprintSummary);
 
-			// Check log message
-			expect(consoleLogSpy).toHaveBeenCalledWith(
-				expect.stringContaining("Blueprint -KnQ865j-qQ21WoUPbd3 is newer than CDN watermark"),
-			);
+			expect(vi.mocked(globalThis.fetch).mock.calls).toStrictEqual([[watermarkUrl], [workerUrl]]);
+			expect(get).toHaveBeenCalledTimes(1);
+			expect(result).toStrictEqual(mockBlueprint);
+			expect(consoleLogSpy).toHaveBeenLastCalledWith("Blueprint -KnQ865j-qQ21WoUPbd3 fetched from Firebase");
 
 			consoleLogSpy.mockRestore();
 		});
@@ -567,7 +601,7 @@ describe("firebase API", () =>
 			consoleLogSpy.mockRestore();
 		});
 
-		it("should fall back to Firebase when the CDN returns 404", async () =>
+		it("should fall back to Firebase when the CDN and the Worker return 404", async () =>
 		{
 			vi.mocked(globalThis.fetch)
 				.mockResolvedValueOnce(
@@ -595,11 +629,8 @@ describe("firebase API", () =>
 
 			const result = await fetchBlueprint(mockBlueprintId, mockBlueprintSummary);
 
-			expect(vi.mocked(globalThis.fetch).mock.calls).toStrictEqual([
-				["https://factorio-blueprint-firebase-cdn.pages.dev/firebase_cdn_watermark.txt"],
-				["https://factorio-blueprint-firebase-cdn.pages.dev/-kn/-KnQ865j-qQ21WoUPbd3.json"],
-			]);
-			expect(get).toHaveBeenCalled();
+			expect(vi.mocked(globalThis.fetch).mock.calls).toStrictEqual([[watermarkUrl], [cdnUrl], [workerUrl]]);
+			expect(get).toHaveBeenCalledTimes(1);
 			expect(result).toStrictEqual(mockBlueprint);
 
 			consoleLogSpy.mockRestore();
@@ -636,7 +667,7 @@ describe("firebase API", () =>
 			consoleLogSpy.mockRestore();
 		});
 
-		it("should fall back to Firebase when the CDN copy is more than a few seconds behind the summary", async () =>
+		it("should fall back to Firebase when the CDN and Worker copies are more than a few seconds behind the summary", async () =>
 		{
 			const staleBlueprint =
 			{
@@ -650,7 +681,7 @@ describe("firebase API", () =>
 						text: async () => "2025-05-25T04:18:36Z",
 					} as unknown as Response,
 				)
-				.mockResolvedValueOnce(
+				.mockResolvedValue(
 					{
 						ok: true,
 						json: async () => staleBlueprint,
@@ -667,8 +698,14 @@ describe("firebase API", () =>
 
 			const result = await fetchBlueprint(mockBlueprintId, mockBlueprintSummary);
 
-			expect(get).toHaveBeenCalled();
+			expect(vi.mocked(globalThis.fetch).mock.calls).toStrictEqual([[watermarkUrl], [cdnUrl], [workerUrl]]);
+			expect(get).toHaveBeenCalledTimes(1);
 			expect(result).toStrictEqual(mockBlueprint);
+			expect(consoleLogSpy.mock.calls).toStrictEqual([
+				[expect.stringContaining("Blueprint -KnQ865j-qQ21WoUPbd3 CDN data is stale by 1 minute")],
+				[expect.stringContaining("Blueprint -KnQ865j-qQ21WoUPbd3 Worker data is stale by 1 minute")],
+				["Blueprint -KnQ865j-qQ21WoUPbd3 fetched from Firebase"],
+			]);
 
 			consoleLogSpy.mockRestore();
 		});

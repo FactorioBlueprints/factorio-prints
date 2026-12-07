@@ -15,6 +15,9 @@
 		// GitHub workflows run as, for the backup merge.
 		"INGEST_SERVICE_ACCOUNTS": "329845993350-compute@developer.gserviceaccount.com,facorio-blueprints@appspot.gserviceaccount.com,firebase-adminsdk-70chk@facorio-blueprints.iam.gserviceaccount.com",
 		"FIREBASE_PROJECT_ID": "facorio-blueprints",
+		// Comma-separated origins whose pages may read /blueprints/<key> cross-origin. This Worker has one
+		// environment, so the preview site and a local dev server read it as well as the production site.
+		"READ_ALLOWED_ORIGINS": "https://factorioprints.com, https://www.factorioprints.com, https://preview.factorio-prints.pages.dev, http://localhost:3000",
 	},
 	"routes": [
 		{

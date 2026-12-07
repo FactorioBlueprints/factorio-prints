@@ -194,6 +194,93 @@ describe("GET /blueprints/:key", () =>
 
 		expect((await get(`/blueprints/${key}`)).status).toEqual(404);
 	});
+
+	it("lets pages on the site's origins read it cross-origin, whatever the answer, and no other origin", async () =>
+	{
+		const answer = async (method: string, path: string, headers: Record<string, string>) =>
+		{
+			const response = await request(method, path, headers);
+			return {
+				status: response.status,
+				allowOrigin: response.headers.get("access-control-allow-origin"),
+				vary: response.headers.get("vary"),
+			};
+		};
+		const site = "https://factorioprints.com";
+
+		expect(
+			await Promise.all([
+				answer(
+					"GET",
+					`/blueprints/${key}`,
+					{
+						origin: site,
+					},
+				),
+				answer(
+					"HEAD",
+					`/blueprints/${key}`,
+					{
+						origin: "https://www.factorioprints.com",
+					},
+				),
+				answer(
+					"GET",
+					`/blueprints/${key}`,
+					{
+						origin: site,
+						"if-none-match": `"${t1}"`,
+					},
+				),
+				answer(
+					"GET",
+					"/blueprints/missing",
+					{
+						origin: site,
+					},
+				),
+				answer(
+					"GET",
+					`/blueprints/${key}`,
+					{
+						origin: "https://factorioprints.com.example",
+					},
+				),
+				answer("GET", `/blueprints/${key}`, {}),
+			]),
+		).toStrictEqual([
+			{
+				status: 200,
+				allowOrigin: site,
+				vary: "origin",
+			},
+			{
+				status: 200,
+				allowOrigin: "https://www.factorioprints.com",
+				vary: "origin",
+			},
+			{
+				status: 304,
+				allowOrigin: site,
+				vary: "origin",
+			},
+			{
+				status: 404,
+				allowOrigin: site,
+				vary: "origin",
+			},
+			{
+				status: 200,
+				allowOrigin: null,
+				vary: "origin",
+			},
+			{
+				status: 200,
+				allowOrigin: null,
+				vary: "origin",
+			},
+		]);
+	});
 });
 
 describe("GET /blueprintSummaries", () =>
