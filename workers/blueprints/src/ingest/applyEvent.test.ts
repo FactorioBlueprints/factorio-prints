@@ -21,7 +21,7 @@ import
 } from "../tables.ts";
 import {SYSTEM_TO_SENTINEL} from "../temporal/columns.ts";
 import {findCurrent, history} from "../temporal/temporal.ts";
-import {applyEvent} from "./applyEvent.ts";
+import {applyEvent, type EventResult} from "./applyEvent.ts";
 import type {IngestEvent} from "./events.ts";
 import fixtures from "./fixtures/blueprints.json";
 import type {RealtimeBlueprint, RealtimeBlueprintPrivate} from "./realtime.ts";
@@ -34,6 +34,7 @@ const fixture = fixtures.blueprints[0] as unknown as
 	expected:
 	{
 		blueprint: Record<string, unknown>;
+		blueprintVersion: Record<string, unknown>;
 		blueprintTags: Record<string, unknown>[];
 		blueprintPrivateData: Record<string, unknown>;
 		imgurImage: Record<string, unknown>;
@@ -42,6 +43,11 @@ const fixture = fixtures.blueprints[0] as unknown as
 const key = fixture.key;
 const author = fixture.expected.blueprint.createdById as string;
 const sha = fixture.expected.blueprint.blueprintStringSha as string;
+const title = fixture.expected.blueprint.title as string;
+const byKey =
+{
+	key,
+};
 
 const t1 = Date.UTC(2026, 10, 9, 12, 0, 0, 0);
 const t2 = t1 + 60_000;
@@ -78,14 +84,41 @@ const saveBlueprint = (eventTime: number, overrides: Partial<RealtimeBlueprint> 
 		},
 	);
 
-const withoutSystem = <T extends Record<string, unknown>>(row: T | undefined) =>
-{
-	if (row === undefined) return undefined;
-	const {systemFrom: _from, systemTo: _to, systemFromText: _fromText, systemToText: _toText, ...rest} = row;
-	return rest;
-};
+const text = (instant: number) => new Date(instant).toISOString().replace("T", " ").replace("Z", "");
 
-const currentTags = async () =>
+/** The system-time columns of a row that was current from `from` until `to`. */
+const during = (from: number, to = SYSTEM_TO_SENTINEL) => (
+{
+	systemFrom: from,
+	systemTo: to,
+	systemFromText: text(from),
+	systemToText: text(to),
+});
+
+const blueprintRow = (rowTitle: string, from: number, to?: number) => (
+{
+	...fixture.expected.blueprint,
+	title: rowTitle,
+	createdOnText: text(fixture.expected.blueprint.createdOn as number),
+	...during(from, to),
+});
+
+const versionRow = (number: number, from: number, to?: number) => (
+{
+	...fixture.expected.blueprintVersion,
+	number,
+	createdOnText: text(fixture.expected.blueprintVersion.createdOn as number),
+	...during(from, to),
+});
+
+/** An event's result with each change reduced to its table and outcome. The rows behind them are asserted from the tables. */
+const summary = (result: EventResult) => (
+{
+	...result,
+	changes: result.changes.map((change) => `${change.table} ${change.outcome}`),
+});
+
+const tagHistory = async () =>
 	(
 		await history(
 			db,
@@ -94,10 +127,7 @@ const currentTags = async () =>
 				blueprintKey: key,
 			},
 		)
-	)
-		.filter((row) => row.systemTo === SYSTEM_TO_SENTINEL)
-		.map((row) => `${row.tagCategory}/${row.tagName}`)
-		.sort();
+	).map((row) => [`${row.tagCategory}/${row.tagName}`, row.systemFrom, row.systemTo]);
 
 const count = async (table: string) =>
 	(await env.DB.prepare(`SELECT count(*) AS count FROM ${table}`).first<
@@ -105,88 +135,82 @@ const count = async (table: string) =>
 		count: number;
 	}>())!.count;
 
+const results = async (query: string) => (await env.DB.prepare(query).all()).results;
+
 describe("blueprint events", () =>
 {
 	it("phase in the whole composite at the event time, with the string in R2 and its game data in D1", async () =>
 	{
-		expect((await saveBlueprint(t1)).status).toEqual("applied");
+		expect(summary(await saveBlueprint(t1))).toStrictEqual(
+			{
+				status: "applied",
+				changes: [
+					"blueprint inserted",
+					"blueprint_tag inserted",
+					"blueprint_tag inserted",
+					"blueprint_tag inserted",
+					"blueprint_tag inserted",
+					"blueprint_private_data inserted",
+					"imgur_image inserted",
+					"blueprint_version inserted",
+					"blueprint_string inserted",
+					"blueprint_game_data inserted",
+					"blueprint_game_data_icon inserted",
+					"blueprint_game_data_recipe inserted",
+					...Array<string>(15).fill("blueprint_game_data_entity inserted"),
+					"blueprint_string_mod inserted",
+				],
+			},
+		);
 
-		const blueprint = await findCurrent(
-			db,
-			blueprints,
+		expect(await findCurrent(db, blueprints, byKey)).toStrictEqual(blueprintRow(title, t1));
+		expect(await findCurrent(db, blueprintPrivateDatas, byKey)).toStrictEqual(
+			{
+				...fixture.expected.blueprintPrivateData,
+				...during(t1),
+			},
+		);
+		expect(
+			await findCurrent(
+				db,
+				imgurImages,
+				{
+					imgurId: "Kq7amGs",
+				},
+			),
+		).toStrictEqual(
+			{
+				...fixture.expected.imgurImage,
+				...during(t1),
+			},
+		);
+		expect(await tagHistory()).toStrictEqual([
+			["general/tileable", t1, SYSTEM_TO_SENTINEL],
+			["mods/vanilla", t1, SYSTEM_TO_SENTINEL],
+			["version/0,15", t1, SYSTEM_TO_SENTINEL],
+			["version/2,0", t1, SYSTEM_TO_SENTINEL],
+		]);
+		expect(await findCurrent(db, blueprintVersions, byKey)).toStrictEqual(versionRow(1, t1));
+
+		expect(await getBlueprintString(env.BLUEPRINT_STRINGS, sha)).toBe(fixture.blueprint.blueprintString);
+		expect(
+			await results("SELECT sha, created_by_id, created_on, blueprint_string FROM blueprint_string"),
+		).toStrictEqual([
+			{
+				sha,
+				created_by_id: author,
+				created_on: t1,
+				blueprint_string: "",
+			},
+		]);
+		expect(await count("blueprint_game_data")).toBe(1);
+		expect(await count("blueprint_game_data_entity")).toBe(15);
+		expect(await results("SELECT key, number_of_upvotes FROM blueprint_vote_summary")).toStrictEqual([
 			{
 				key,
+				number_of_upvotes: 0,
 			},
-		);
-		expect(withoutSystem(blueprint)).toEqual(
-			{
-				...fixture.expected.blueprint,
-				createdOnText: blueprint?.createdOnText,
-			},
-		);
-		expect(blueprint?.systemFrom).toEqual(t1);
-		expect(
-			withoutSystem(
-				await findCurrent(
-					db,
-					blueprintPrivateDatas,
-					{
-						key,
-					},
-				),
-			),
-		).toEqual(fixture.expected.blueprintPrivateData);
-		expect(
-			withoutSystem(
-				await findCurrent(
-					db,
-					imgurImages,
-					{
-						imgurId: "Kq7amGs",
-					},
-				),
-			),
-		).toEqual(fixture.expected.imgurImage);
-		expect(await currentTags()).toEqual(["general/tileable", "mods/vanilla", "version/0,15", "version/2,0"]);
-		expect(
-			(
-				await findCurrent(
-					db,
-					blueprintVersions,
-					{
-						key,
-					},
-				)
-			)?.number,
-		).toEqual(1);
-
-		expect(await getBlueprintString(env.BLUEPRINT_STRINGS, sha)).toEqual(fixture.blueprint.blueprintString);
-		expect(
-			await env.DB.prepare("SELECT sha, created_by_id, created_on, blueprint_string FROM blueprint_string").all(),
-		).toMatchObject(
-			{
-				results: [
-					{
-						sha,
-						created_by_id: author,
-						created_on: t1,
-						blueprint_string: "",
-					},
-				],
-			},
-		);
-		expect(await count("blueprint_game_data")).toBeGreaterThan(0);
-		expect(await count("blueprint_game_data_entity")).toBeGreaterThan(0);
-		expect(await env.DB.prepare("SELECT key, number_of_upvotes FROM blueprint_vote_summary").all()).toMatchObject(
-			{
-				results: [
-					{
-						key,
-						number_of_upvotes: 0,
-					},
-				],
-			},
-		);
+		]);
 	});
 
 	it("change nothing when the same event is replayed", async () =>
@@ -194,30 +218,22 @@ describe("blueprint events", () =>
 		await saveBlueprint(t1);
 		const replay = await saveBlueprint(t1);
 
-		expect(replay.status).toEqual("applied");
-		expect(replay.changes.every((change) => change.outcome === "unchanged")).toEqual(true);
-		expect(
-			(
-				await history(
-					db,
-					blueprints,
-					{
-						key,
-					},
-				)
-			).length,
-		).toEqual(1);
-		expect(
-			(
-				await history(
-					db,
-					blueprintVersions,
-					{
-						key,
-					},
-				)
-			).length,
-		).toEqual(1);
+		expect(summary(replay)).toStrictEqual(
+			{
+				status: "applied",
+				changes: [
+					"blueprint unchanged",
+					"blueprint_tag unchanged",
+					"blueprint_tag unchanged",
+					"blueprint_tag unchanged",
+					"blueprint_tag unchanged",
+					"blueprint_private_data unchanged",
+					"imgur_image unchanged",
+				],
+			},
+		);
+		expect(await history(db, blueprints, byKey)).toStrictEqual([blueprintRow(title, t1)]);
+		expect(await history(db, blueprintVersions, byKey)).toStrictEqual([versionRow(1, t1)]);
 	});
 
 	it("make exactly one new version for one later save", async () =>
@@ -230,42 +246,17 @@ describe("blueprint events", () =>
 			},
 		);
 
-		expect(
-			(
-				await history(
-					db,
-					blueprints,
-					{
-						key,
-					},
-				)
-			).map((row) => [row.title, row.systemFrom, row.systemTo]),
-		).toEqual([
-			["PU Shuffle", t1, t2],
-			["Renamed", t2, SYSTEM_TO_SENTINEL],
+		expect(await history(db, blueprints, byKey)).toStrictEqual([
+			blueprintRow(title, t1, t2),
+			blueprintRow("Renamed", t2),
 		]);
-		expect(
-			(
-				await history(
-					db,
-					blueprintVersions,
-					{
-						key,
-					},
-				)
-			).map((row) => row.number),
-		).toEqual([1, 2]);
-		expect(
-			(
-				await history(
-					db,
-					blueprintTags,
-					{
-						blueprintKey: key,
-					},
-				)
-			).length,
-		).toEqual(4);
+		expect(await history(db, blueprintVersions, byKey)).toStrictEqual([versionRow(1, t1, t2), versionRow(2, t2)]);
+		expect(await tagHistory()).toStrictEqual([
+			["general/tileable", t1, SYSTEM_TO_SENTINEL],
+			["mods/vanilla", t1, SYSTEM_TO_SENTINEL],
+			["version/0,15", t1, SYSTEM_TO_SENTINEL],
+			["version/2,0", t1, SYSTEM_TO_SENTINEL],
+		]);
 	});
 
 	it("report a second change in the same millisecond as a conflict, and take its state with the next event", async () =>
@@ -284,42 +275,50 @@ describe("blueprint events", () =>
 			},
 		);
 
-		expect(collision.status).toEqual("conflict");
-		expect(
-			(
-				await history(
-					db,
-					blueprints,
-					{
-						key,
-					},
-				)
-			).map((row) => [row.title, row.systemFrom, row.systemTo]),
-		).toEqual([["First", t1, SYSTEM_TO_SENTINEL]]);
+		expect(summary(collision)).toStrictEqual(
+			{
+				status: "conflict",
+				changes: [
+					"blueprint conflict",
+					"blueprint_tag unchanged",
+					"blueprint_tag unchanged",
+					"blueprint_tag unchanged",
+					"blueprint_tag unchanged",
+					"blueprint_private_data unchanged",
+					"imgur_image unchanged",
+					"blueprint_version conflict",
+				],
+			},
+		);
+		expect(await history(db, blueprints, byKey)).toStrictEqual([blueprintRow("First", t1)]);
 
 		expect(
-			(
+			summary(
 				await saveBlueprint(
 					t1 + 1,
 					{
 						title: "Second",
 					},
-				)
-			).status,
-		).toEqual("applied");
-		expect(
-			(
-				await history(
-					db,
-					blueprints,
-					{
-						key,
-					},
-				)
-			).map((row) => [row.title, row.systemFrom, row.systemTo]),
-		).toEqual([
-			["First", t1, t1 + 1],
-			["Second", t1 + 1, SYSTEM_TO_SENTINEL],
+				),
+			),
+		).toStrictEqual(
+			{
+				status: "applied",
+				changes: [
+					"blueprint updated",
+					"blueprint_tag unchanged",
+					"blueprint_tag unchanged",
+					"blueprint_tag unchanged",
+					"blueprint_tag unchanged",
+					"blueprint_private_data unchanged",
+					"imgur_image unchanged",
+					"blueprint_version updated",
+				],
+			},
+		);
+		expect(await history(db, blueprints, byKey)).toStrictEqual([
+			blueprintRow("First", t1, t1 + 1),
+			blueprintRow("Second", t1 + 1),
 		]);
 	});
 
@@ -333,37 +332,22 @@ describe("blueprint events", () =>
 		);
 
 		expect(
-			(
+			summary(
 				await saveBlueprint(
 					t1,
 					{
 						title: "Older",
 					},
-				)
-			).status,
-		).toEqual("skipped-stale");
-		expect(
-			(
-				await findCurrent(
-					db,
-					blueprints,
-					{
-						key,
-					},
-				)
-			)?.title,
-		).toEqual("Newer");
-		expect(
-			(
-				await history(
-					db,
-					blueprintVersions,
-					{
-						key,
-					},
-				)
-			).length,
-		).toEqual(1);
+				),
+			),
+		).toStrictEqual(
+			{
+				status: "skipped-stale",
+				changes: ["blueprint_version skipped-stale"],
+			},
+		);
+		expect(await history(db, blueprints, byKey)).toStrictEqual([blueprintRow("Newer", t2)]);
+		expect(await history(db, blueprintVersions, byKey)).toStrictEqual([versionRow(1, t2)]);
 	});
 
 	it("skip an event older than the latest change to any part of the blueprint, such as its tags, leaving no row that ends before it begins", async () =>
@@ -395,38 +379,36 @@ describe("blueprint events", () =>
 
 		expect(
 			{
-				statuses: [older.status, deletion.status],
-				title: (
-					await findCurrent(
-						db,
-						blueprints,
-						{
-							key,
-						},
-					)
-				)?.title,
-				tags: await currentTags(),
-				versions: (
-					await history(
-						db,
-						blueprintVersions,
-						{
-							key,
-						},
-					)
-				).map((row) => row.number),
+				results: [summary(older), summary(deletion)],
+				blueprints: await history(db, blueprints, byKey),
+				tags: await tagHistory(),
+				versions: await history(db, blueprintVersions, byKey),
 				backwards: await count(
 					`(SELECT 1 FROM blueprint_tag WHERE system_from >= system_to UNION ALL
 					SELECT 1 FROM blueprint_version WHERE system_from >= system_to UNION ALL
 					SELECT 1 FROM blueprint WHERE system_from >= system_to)`,
 				),
 			},
-		).toEqual(
+		).toStrictEqual(
 			{
-				statuses: ["skipped-stale", "skipped-stale"],
-				title: fixture.expected.blueprint.title,
-				tags: ["general/tileable"],
-				versions: [1, 2],
+				results: [
+					{
+						status: "skipped-stale",
+						changes: ["blueprint_version skipped-stale"],
+					},
+					{
+						status: "skipped-stale",
+						changes: ["blueprint_version skipped-stale"],
+					},
+				],
+				blueprints: [blueprintRow(title, t1)],
+				tags: [
+					["general/tileable", t1, SYSTEM_TO_SENTINEL],
+					["mods/vanilla", t1, t3],
+					["version/0,15", t1, t3],
+					["version/2,0", t1, t3],
+				],
+				versions: [versionRow(1, t1, t3), versionRow(2, t3)],
 				backwards: 0,
 			},
 		);
@@ -464,16 +446,20 @@ describe("blueprint events", () =>
 		);
 
 		expect(
-			(
-				await history(
-					db,
-					imgurImages,
-					{
-						imgurId: fixture.blueprint.image!.id,
-					},
-				)
-			).map((row) => [row.deleteHash, row.systemFrom, row.systemTo]),
-		).toEqual([["newer", t2, SYSTEM_TO_SENTINEL]]);
+			await history(
+				db,
+				imgurImages,
+				{
+					imgurId: fixture.blueprint.image!.id,
+				},
+			),
+		).toStrictEqual([
+			{
+				...fixture.expected.imgurImage,
+				deleteHash: "newer",
+				...during(t2),
+			},
+		]);
 	});
 
 	it("phase out the composite and its cached vote count when the blueprint is deleted", async () =>
@@ -481,7 +467,7 @@ describe("blueprint events", () =>
 		await saveBlueprint(t1);
 
 		expect(
-			(
+			summary(
 				await apply(
 					{
 						type: "blueprint",
@@ -489,50 +475,38 @@ describe("blueprint events", () =>
 						key,
 						blueprint: null,
 					},
-				)
-			).status,
-		).toEqual("applied");
+				),
+			),
+		).toStrictEqual(
+			{
+				status: "applied",
+				changes: [
+					"blueprint phased-out",
+					"blueprint_tag phased-out",
+					"blueprint_tag phased-out",
+					"blueprint_tag phased-out",
+					"blueprint_tag phased-out",
+					"blueprint_private_data phased-out",
+					"blueprint_version phased-out",
+				],
+			},
+		);
 
-		expect(
-			await findCurrent(
-				db,
-				blueprints,
-				{
-					key,
-				},
-			),
-		).toBeUndefined();
-		expect(
-			await findCurrent(
-				db,
-				blueprintPrivateDatas,
-				{
-					key,
-				},
-			),
-		).toBeUndefined();
-		expect(
-			await findCurrent(
-				db,
-				blueprintVersions,
-				{
-					key,
-				},
-			),
-		).toBeUndefined();
-		expect(await currentTags()).toEqual([]);
-		expect(await count("blueprint_vote_summary")).toEqual(0);
-		expect(
-			(
-				await history(
-					db,
-					blueprints,
-					{
-						key,
-					},
-				)
-			).length,
-		).toEqual(1);
+		expect(await history(db, blueprints, byKey)).toStrictEqual([blueprintRow(title, t1, t2)]);
+		expect(await history(db, blueprintPrivateDatas, byKey)).toStrictEqual([
+			{
+				...fixture.expected.blueprintPrivateData,
+				...during(t1, t2),
+			},
+		]);
+		expect(await history(db, blueprintVersions, byKey)).toStrictEqual([versionRow(1, t1, t2)]);
+		expect(await tagHistory()).toStrictEqual([
+			["general/tileable", t1, t2],
+			["mods/vanilla", t1, t2],
+			["version/0,15", t1, t2],
+			["version/2,0", t1, t2],
+		]);
+		expect(await count("blueprint_vote_summary")).toBe(0);
 	});
 
 	it("ignore a blueprint without a string, as the converter does", async () =>
@@ -544,14 +518,14 @@ describe("blueprint events", () =>
 					blueprintString: null,
 				},
 			),
-		).toEqual(
+		).toStrictEqual(
 			{
 				status: "ignored",
 				reason: "blueprint has no string",
 				changes: [],
 			},
 		);
-		expect(await count("blueprint")).toEqual(0);
+		expect(await count("blueprint")).toBe(0);
 	});
 
 	it("reuse a stored string without parsing it again", async () =>
@@ -568,8 +542,8 @@ describe("blueprint events", () =>
 			},
 		);
 
-		expect(await count("blueprint_string")).toEqual(1);
-		expect(await count("blueprint_game_data")).toEqual(gameDataRows);
+		expect(await count("blueprint_string")).toBe(1);
+		expect(await count("blueprint_game_data")).toBe(gameDataRows);
 		expect(
 			(
 				await findCurrent(
@@ -580,7 +554,7 @@ describe("blueprint events", () =>
 					},
 				)
 			)?.blueprintStringSha,
-		).toEqual(sha);
+		).toBe(sha);
 	});
 });
 
@@ -590,6 +564,12 @@ describe("vote and collection events", () =>
 	{
 		await saveBlueprint(t1);
 	});
+
+	const aliceVote =
+	{
+		userId: "alice",
+		blueprintKey: key,
+	};
 
 	const vote = (eventTime: number, userId: string, favorited: boolean, blueprintKey = key) =>
 		apply(
@@ -602,58 +582,39 @@ describe("vote and collection events", () =>
 			},
 		);
 
+	const voteRow = (from: number, to?: number) => (
+	{
+		...aliceVote,
+		direction: "up",
+		...during(from, to),
+	});
+
 	it("phase a favorite in as an up vote and out again", async () =>
 	{
 		await vote(t2, "alice", true);
-		expect(
-			withoutSystem(
-				await findCurrent(
-					db,
-					votes,
-					{
-						userId: "alice",
-						blueprintKey: key,
-					},
-				),
-			),
-		).toEqual(
-			{
-				userId: "alice",
-				blueprintKey: key,
-				direction: "up",
-			},
-		);
+		expect(await history(db, votes, aliceVote)).toStrictEqual([voteRow(t2)]);
 
 		await vote(t3, "alice", false);
-		expect(
-			await findCurrent(
-				db,
-				votes,
-				{
-					userId: "alice",
-					blueprintKey: key,
-				},
-			),
-		).toBeUndefined();
-		expect(
-			(
-				await history(
-					db,
-					votes,
-					{
-						userId: "alice",
-						blueprintKey: key,
-					},
-				)
-			).length,
-		).toEqual(1);
+		expect(await history(db, votes, aliceVote)).toStrictEqual([voteRow(t2, t3)]);
 	});
 
 	it("ignore favorites of one's own blueprint and of missing blueprints", async () =>
 	{
-		expect((await vote(t2, author, true)).status).toEqual("ignored");
-		expect((await vote(t2, "alice", true, "missing")).status).toEqual("ignored");
-		expect(await count("vote")).toEqual(0);
+		expect(await vote(t2, author, true)).toStrictEqual(
+			{
+				status: "ignored",
+				reason: "users cannot favorite their own blueprint",
+				changes: [],
+			},
+		);
+		expect(await vote(t2, "alice", true, "missing")).toStrictEqual(
+			{
+				status: "ignored",
+				reason: "blueprint does not exist",
+				changes: [],
+			},
+		);
+		expect(await count("vote")).toBe(0);
 	});
 
 	it("change nothing when a favorite is replayed", async () =>
@@ -661,36 +622,26 @@ describe("vote and collection events", () =>
 		await vote(t2, "alice", true);
 		const replay = await vote(t2, "alice", true);
 
-		expect(replay.changes.map((change) => change.outcome)).toEqual(["unchanged"]);
-		expect(
-			(
-				await history(
-					db,
-					votes,
-					{
-						userId: "alice",
-						blueprintKey: key,
-					},
-				)
-			).length,
-		).toEqual(1);
+		expect(summary(replay)).toStrictEqual(
+			{
+				status: "applied",
+				changes: ["vote unchanged"],
+			},
+		);
+		expect(await history(db, votes, aliceVote)).toStrictEqual([voteRow(t2)]);
 	});
 
 	it("skip an unfavorite older than the favorite", async () =>
 	{
 		await vote(t3, "alice", true);
 
-		expect((await vote(t2, "alice", false)).status).toEqual("skipped-stale");
-		expect(
-			await findCurrent(
-				db,
-				votes,
-				{
-					userId: "alice",
-					blueprintKey: key,
-				},
-			),
-		).not.toBeUndefined();
+		expect(summary(await vote(t2, "alice", false))).toStrictEqual(
+			{
+				status: "skipped-stale",
+				changes: ["vote skipped-stale"],
+			},
+		);
+		expect(await history(db, votes, aliceVote)).toStrictEqual([voteRow(t3)]);
 	});
 
 	it("phase collection entries in and out", async () =>
@@ -700,35 +651,26 @@ describe("vote and collection events", () =>
 				{
 					type: "collection",
 					eventTime,
-					userId: "alice",
-					blueprintKey: key,
+					...aliceVote,
 					collected,
 				},
 			);
 
 		await collect(t2, true);
-		expect(
-			await findCurrent(
-				db,
-				blueprintCollectionEntries,
-				{
-					userId: "alice",
-					blueprintKey: key,
-				},
-			),
-		).not.toBeUndefined();
+		expect(await history(db, blueprintCollectionEntries, aliceVote)).toStrictEqual([
+			{
+				...aliceVote,
+				...during(t2),
+			},
+		]);
 
 		await collect(t3, false);
-		expect(
-			await findCurrent(
-				db,
-				blueprintCollectionEntries,
-				{
-					userId: "alice",
-					blueprintKey: key,
-				},
-			),
-		).toBeUndefined();
+		expect(await history(db, blueprintCollectionEntries, aliceVote)).toStrictEqual([
+			{
+				...aliceVote,
+				...during(t2, t3),
+			},
+		]);
 	});
 });
 
@@ -755,71 +697,72 @@ describe("comment events", () =>
 								},
 				},
 			);
+		const c1 =
+		{
+			id: "c1",
+		};
+		const audit =
+		{
+			...c1,
+			createdById: "alice",
+			createdOn: t1,
+			createdOnText: text(t1),
+			lastUpdatedById: "alice",
+		};
+		const commentRow = (commentText: string, from: number, to?: number) => (
+		{
+			...audit,
+			replyToId: null,
+			blueprintKey: key,
+			text: commentText,
+			deleted: false,
+			...during(from, to),
+		});
+		const commentVersionRow = (number: number, from: number, to?: number) => (
+		{
+			...audit,
+			number,
+			...during(from, to),
+		});
 
 		await comment(t2, "Nice");
 		expect(
-			withoutSystem(
-				await findCurrent(
-					db,
-					comments,
-					{
-						id: "c1",
-					},
-				),
-			),
-		).toMatchObject(
 			{
-				id: "c1",
-				blueprintKey: key,
-				text: "Nice",
-				createdById: "alice",
-				deleted: false,
+				comments: await history(db, comments, c1),
+				versions: await history(db, commentVersions, c1),
+			},
+		).toStrictEqual(
+			{
+				comments: [commentRow("Nice", t2)],
+				versions: [commentVersionRow(1, t2)],
 			},
 		);
-		expect(
-			(
-				await findCurrent(
-					db,
-					commentVersions,
-					{
-						id: "c1",
-					},
-				)
-			)?.number,
-		).toEqual(1);
 
 		await comment(t3, "Nicer");
 		expect(
-			(
-				await findCurrent(
-					db,
-					commentVersions,
-					{
-						id: "c1",
-					},
-				)
-			)?.number,
-		).toEqual(2);
+			{
+				comments: await history(db, comments, c1),
+				versions: await history(db, commentVersions, c1),
+			},
+		).toStrictEqual(
+			{
+				comments: [commentRow("Nice", t2, t3), commentRow("Nicer", t3)],
+				versions: [commentVersionRow(1, t2, t3), commentVersionRow(2, t3)],
+			},
+		);
 
 		await comment(t3 + 1, null);
 		expect(
-			await findCurrent(
-				db,
-				comments,
-				{
-					id: "c1",
-				},
-			),
-		).toBeUndefined();
-		expect(
-			await findCurrent(
-				db,
-				commentVersions,
-				{
-					id: "c1",
-				},
-			),
-		).toBeUndefined();
+			{
+				comments: await history(db, comments, c1),
+				versions: await history(db, commentVersions, c1),
+			},
+		).toStrictEqual(
+			{
+				comments: [commentRow("Nice", t2, t3), commentRow("Nicer", t3, t3 + 1)],
+				versions: [commentVersionRow(1, t2, t3), commentVersionRow(2, t3, t3 + 1)],
+			},
+		);
 	});
 });
 
@@ -852,18 +795,21 @@ describe("moderator and tag list events", () =>
 			},
 		);
 
-		const current = (
-			await history(
-				db,
-				userEntitlements,
-				{
-					userRole: "administrator",
-				},
-			)
-		)
-			.filter((row) => row.systemTo === SYSTEM_TO_SENTINEL)
-			.map((row) => row.userId);
-		expect(current).toEqual(["alice", "carol"]);
+		expect(
+			(
+				await history(
+					db,
+					userEntitlements,
+					{
+						userRole: "administrator",
+					},
+				)
+			).map((row) => [row.userId, row.systemFrom, row.systemTo]),
+		).toStrictEqual([
+			["alice", t1, SYSTEM_TO_SENTINEL],
+			["bob", t1, t2],
+			["carol", t2, SYSTEM_TO_SENTINEL],
+		]);
 	});
 
 	it("merge /byTag into tags, keeping existing ordinals", async () =>
@@ -898,20 +844,20 @@ describe("moderator and tag list events", () =>
 			},
 		);
 
-		const current = (
-			await history(
-				db,
-				tags,
-				{
-					category: "belt",
-				},
-			)
-		)
-			.filter((row) => row.systemTo === SYSTEM_TO_SENTINEL)
-			.map((row) => [row.name, row.ordinal]);
-		expect(current).toEqual([
-			["prioritizer", 3],
-			["tap", 2],
+		expect(
+			(
+				await history(
+					db,
+					tags,
+					{
+						category: "belt",
+					},
+				)
+			).map((row) => [row.name, row.ordinal, row.systemFrom, row.systemTo]),
+		).toStrictEqual([
+			["balancer", 1, t1, t2],
+			["prioritizer", 3, t2, SYSTEM_TO_SENTINEL],
+			["tap", 2, t1, SYSTEM_TO_SENTINEL],
 		]);
 	});
 });
@@ -948,43 +894,39 @@ describe("user events", () =>
 				...overrides,
 			} as IngestEvent,
 		);
+	const alice =
+	{
+		userId: "alice",
+	};
+	const userRow = (displayName: string, from: number, to?: number) => (
+	{
+		...alice,
+		displayName,
+		providerDisplayName: "Alice Liddell",
+		email: "alice@example.com",
+		emailVerified: true,
+		photoURL: "https://example.com/alice.png",
+		providerId: "github.com",
+		...during(from, to),
+	});
+	const userVersionRow = (number: number, from: number, to?: number) => (
+	{
+		...alice,
+		number,
+		...during(from, to),
+	});
 
 	it("combine the Realtime profile's display fields with the Admin SDK record's provider fields", async () =>
 	{
-		expect((await user(t1)).status).toEqual("applied");
-
-		expect(
-			withoutSystem(
-				await findCurrent(
-					db,
-					firebaseUsers,
-					{
-						userId: "alice",
-					},
-				),
-			),
-		).toEqual(
+		expect(summary(await user(t1))).toStrictEqual(
 			{
-				userId: "alice",
-				displayName: "Alice",
-				providerDisplayName: "Alice Liddell",
-				email: "alice@example.com",
-				emailVerified: true,
-				photoURL: "https://example.com/alice.png",
-				providerId: "github.com",
+				status: "applied",
+				changes: ["firebase_user inserted", "firebase_user_version inserted"],
 			},
 		);
-		expect(
-			(
-				await findCurrent(
-					db,
-					firebaseUserVersions,
-					{
-						userId: "alice",
-					},
-				)
-			)?.number,
-		).toEqual(1);
+
+		expect(await history(db, firebaseUsers, alice)).toStrictEqual([userRow("Alice", t1)]);
+		expect(await history(db, firebaseUserVersions, alice)).toStrictEqual([userVersionRow(1, t1)]);
 	});
 
 	it("version a rename once, and change nothing on replay", async () =>
@@ -1000,7 +942,7 @@ describe("user events", () =>
 				},
 			},
 		);
-		await user(
+		const replay = await user(
 			t2,
 			{
 				profile:
@@ -1011,28 +953,20 @@ describe("user events", () =>
 			},
 		);
 
-		expect(
-			(
-				await history(
-					db,
-					firebaseUsers,
-					{
-						userId: "alice",
-					},
-				)
-			).map((row) => row.displayName),
-		).toEqual(["Alice", "Alice L."]);
-		expect(
-			(
-				await findCurrent(
-					db,
-					firebaseUserVersions,
-					{
-						userId: "alice",
-					},
-				)
-			)?.number,
-		).toEqual(2);
+		expect(summary(replay)).toStrictEqual(
+			{
+				status: "applied",
+				changes: ["firebase_user unchanged"],
+			},
+		);
+		expect(await history(db, firebaseUsers, alice)).toStrictEqual([
+			userRow("Alice", t1, t2),
+			userRow("Alice L.", t2),
+		]);
+		expect(await history(db, firebaseUserVersions, alice)).toStrictEqual([
+			userVersionRow(1, t1, t2),
+			userVersionRow(2, t2),
+		]);
 	});
 
 	it("skip a profile older than the stored one", async () =>
@@ -1040,7 +974,7 @@ describe("user events", () =>
 		await user(t2);
 
 		expect(
-			(
+			summary(
 				await user(
 					t1,
 					{
@@ -1050,20 +984,30 @@ describe("user events", () =>
 							displayName: "Old",
 						},
 					},
-				)
-			).status,
-		).toEqual("skipped-stale");
+				),
+			),
+		).toStrictEqual(
+			{
+				status: "skipped-stale",
+				changes: ["firebase_user skipped-stale"],
+			},
+		);
+		expect(await history(db, firebaseUsers, alice)).toStrictEqual([userRow("Alice", t2)]);
 	});
 
 	it("mark a user without an auth record as a deleted account and drop their favorites and collection", async () =>
 	{
+		const aliceEntry =
+		{
+			userId: "alice",
+			blueprintKey: key,
+		};
 		await saveBlueprint(t1);
 		await apply(
 			{
 				type: "vote",
 				eventTime: t1,
-				userId: "alice",
-				blueprintKey: key,
+				...aliceEntry,
 				favorited: true,
 			},
 		);
@@ -1071,8 +1015,7 @@ describe("user events", () =>
 			{
 				type: "collection",
 				eventTime: t1,
-				userId: "alice",
-				blueprintKey: key,
+				...aliceEntry,
 				collected: true,
 			},
 		);
@@ -1086,17 +1029,7 @@ describe("user events", () =>
 			},
 		);
 
-		expect(
-			withoutSystem(
-				await findCurrent(
-					db,
-					firebaseUsers,
-					{
-						userId: "alice",
-					},
-				),
-			),
-		).toEqual(
+		expect(await findCurrent(db, firebaseUsers, alice)).toStrictEqual(
 			{
 				userId: "alice",
 				displayName: "deleted account",
@@ -1105,27 +1038,21 @@ describe("user events", () =>
 				emailVerified: false,
 				photoURL: "deleted account",
 				providerId: null,
+				...during(t2),
 			},
 		);
-		expect(
-			await findCurrent(
-				db,
-				votes,
-				{
-					userId: "alice",
-					blueprintKey: key,
-				},
-			),
-		).toBeUndefined();
-		expect(
-			await findCurrent(
-				db,
-				blueprintCollectionEntries,
-				{
-					userId: "alice",
-					blueprintKey: key,
-				},
-			),
-		).toBeUndefined();
+		expect(await history(db, votes, aliceEntry)).toStrictEqual([
+			{
+				...aliceEntry,
+				direction: "up",
+				...during(t1, t2),
+			},
+		]);
+		expect(await history(db, blueprintCollectionEntries, aliceEntry)).toStrictEqual([
+			{
+				...aliceEntry,
+				...during(t1, t2),
+			},
+		]);
 	});
 });
