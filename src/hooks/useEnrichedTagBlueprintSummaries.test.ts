@@ -30,8 +30,14 @@ const createMockQueryResult = <T>(overrides: Partial<UseQueryResult<T, Error>>):
 	}) as UseQueryResult<T, Error>;
 
 // Mock dependencies
-vi.mock("./useRawTagBlueprintSummaries");
-vi.mock("../utils/enrichBlueprintSummary");
+vi.mock("./useRawTagBlueprintSummaries", () => (
+{
+	useRawTagBlueprintSummaries: vi.fn(),
+}));
+vi.mock("../utils/enrichBlueprintSummary", () => (
+{
+	enrichBlueprintSummary: vi.fn(),
+}));
 
 const mockRawBlueprintSummary1: RawBlueprintSummary =
 {
