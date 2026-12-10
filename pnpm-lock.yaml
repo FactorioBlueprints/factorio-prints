@@ -346,8 +346,8 @@ importers:
         specifier: 3.49.0
         version: 3.49.0
       firebase-tools:
-        specifier: ^15.37.0
-        version: 15.37.0(@types/node@26.6.11)(supports-color@10.2.2)
+        specifier: ^15.38.0
+        version: 15.38.0(@types/node@26.6.11)(supports-color@10.2.2)
       jsdom:
         specifier: 31.0.1
         version: 31.0.1
@@ -3847,8 +3847,8 @@ packages:
   find-root@1.1.0:
     resolution: {integrity: sha512-NKfW6bec6GfKc0SGx1e07QZY9PE99u0Bft/0rzSD5k3sO/vwkVUpDUKVm5Gpp5Ue3YfShPFTX2070tDs5kB9Ng==}
 
-  firebase-tools@15.37.0:
-    resolution: {integrity: sha512-px7Du9nXLHxANs0RzqB5EPnVGNChJju9bTAEJewWniGKtJoFTMYgRIEH30FfA1llYK5LwgYCko3bcl0bIq4BvQ==}
+  firebase-tools@15.38.0:
+    resolution: {integrity: sha512-0KsNNdN4EjLytlnYrpD8f1E2enlWzFkGVJ9G3XmlXn9LitJddCV38RKrJZmM6/f2V5Xs0RZcierSpCuQAiMokQ==}
     engines: {node: '>=20.0.0 || >=22.0.0 || >=24.0.0'}
     hasBin: true
 
@@ -9466,7 +9466,7 @@ snapshots:
 
   find-root@1.1.0: {}
 
-  firebase-tools@15.37.0(@types/node@26.6.11)(supports-color@10.2.2):
+  firebase-tools@15.38.0(@types/node@26.6.11)(supports-color@10.2.2):
     dependencies:
       '@electric-sql/pglite': 0.3.16
       '@electric-sql/pglite-tools': 0.2.21(@electric-sql/pglite@0.3.16)
@@ -11114,7 +11114,7 @@ snapshots:
       '@protobufjs/path': 1.1.2
       '@protobufjs/pool': 1.1.0
       '@protobufjs/utf8': 1.1.2
-      '@types/node': 26.6.6
+      '@types/node': 26.6.11
       long: 5.3.2
 
   proxy-addr@2.0.8:
