@@ -346,8 +346,8 @@ importers:
         specifier: 3.49.0
         version: 3.49.0
       firebase-tools:
-        specifier: ^15.38.0
-        version: 15.38.0(@types/node@26.6.11)(supports-color@10.2.2)
+        specifier: ^15.38.1
+        version: 15.38.1(@types/node@26.6.11)(supports-color@10.2.2)
       jsdom:
         specifier: 31.0.1
         version: 31.0.1
@@ -3847,8 +3847,8 @@ packages:
   find-root@1.1.0:
     resolution: {integrity: sha512-NKfW6bec6GfKc0SGx1e07QZY9PE99u0Bft/0rzSD5k3sO/vwkVUpDUKVm5Gpp5Ue3YfShPFTX2070tDs5kB9Ng==}
 
-  firebase-tools@15.38.0:
-    resolution: {integrity: sha512-0KsNNdN4EjLytlnYrpD8f1E2enlWzFkGVJ9G3XmlXn9LitJddCV38RKrJZmM6/f2V5Xs0RZcierSpCuQAiMokQ==}
+  firebase-tools@15.38.1:
+    resolution: {integrity: sha512-UdP4x/XfVSlAJoeDKy3RdYnJEF1E/XpCbzH2gfAYoT7bcGl4Jh5PLqwibUFmX/QLl8U+kls/eh4XtDXBcc+SzQ==}
     engines: {node: '>=20.0.0 || >=22.0.0 || >=24.0.0'}
     hasBin: true
 
@@ -4601,6 +4601,7 @@ packages:
   marked-terminal@7.3.0:
     resolution: {integrity: sha512-t4rBvPsHc57uE/2nJOLmMbZCQ4tgAccAED3ngXQqW6g+TxA488JzJ+FK3lQkzBQOI1mRV/r/Kq+1ZlJ4D0owQw==}
     engines: {node: '>=16.0.0'}
+    deprecated: Contains a bug, please upgrade to 7.3.1
     peerDependencies:
       marked: '>=1 <16'
 
@@ -9466,7 +9467,7 @@ snapshots:
 
   find-root@1.1.0: {}
 
-  firebase-tools@15.38.0(@types/node@26.6.11)(supports-color@10.2.2):
+  firebase-tools@15.38.1(@types/node@26.6.11)(supports-color@10.2.2):
     dependencies:
       '@electric-sql/pglite': 0.3.16
       '@electric-sql/pglite-tools': 0.2.21(@electric-sql/pglite@0.3.16)
