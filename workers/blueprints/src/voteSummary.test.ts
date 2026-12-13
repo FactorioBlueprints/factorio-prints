@@ -39,7 +39,7 @@ const vote = async (now: number, userId: string, blueprintKey: string, direction
 const blueprintValues = (key: string, title = "title") => (
 {
 	key,
-	imgurImageId: "img",
+	imageId: "img",
 	blueprintStringSha: "sha",
 	createdById: "user",
 	createdOn: t0,
@@ -300,7 +300,7 @@ describe("rebuildVoteSummary", () =>
 {
 	const insertBlueprint = (key: string, systemTo = SYSTEM_TO_SENTINEL) =>
 		env.DB.prepare(
-			`INSERT INTO blueprint (key, imgur_image_id, blueprint_string_sha, system_from, system_to, created_by_id,
+			`INSERT INTO blueprint (key, image_id, blueprint_string_sha, system_from, system_to, created_by_id,
 				created_on, last_updated_by_id, title, description_markdown)
 			VALUES (?, 'img', 'sha', ?, ?, 'user', ?, 'user', 'title', '')`,
 		).bind(key, t1, systemTo, t1);

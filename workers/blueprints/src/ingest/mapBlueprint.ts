@@ -1,7 +1,7 @@
 // Port of the reference converter's blueprint mapping: the blueprint, its private node, its thumbnails and the
 // merge of duplicate images.
 import type {RealtimeBlueprint, RealtimeBlueprintPrivate} from "./realtime.ts";
-import type {BlueprintRows, BlueprintTagRow, ImgurImageRow} from "./rows.ts";
+import type {BlueprintRows, BlueprintTagRow, ImageRow} from "./rows.ts";
 import {parseTag} from "./tags.ts";
 
 const MAX_TITLE_LENGTH = 512;
@@ -106,7 +106,7 @@ export const mapBlueprint = async (
 		blueprint:
 		{
 			key,
-			imgurImageId: image.id,
+			imageId: image.id,
 			blueprintStringSha: await sha256Hex(blueprintString),
 			...audit,
 			title: mapTitle(realtime.title),
@@ -128,11 +128,11 @@ export const mapBlueprint = async (
 			thumbnailData,
 			fileName,
 		},
-		imgurImage:
+		image:
 		{
-			imgurId: image.id,
-			imgurType: image.type,
-			deleteHash,
+			id: image.id,
+			contentType: image.type,
+			imgurDeleteHash: deleteHash,
 			height: image.height ?? 0,
 			width: image.width ?? 0,
 		},
@@ -140,26 +140,26 @@ export const mapBlueprint = async (
 };
 
 /**
- * Collapses images that several blueprints share into one row per imgur id. The first occurrence wins, and later
+ * Collapses images that several blueprints share into one row per image id. The first occurrence wins, and later
  * ones only fill its missing delete hash and type and its zero dimensions.
  */
-export const mergeImgurImages = (images: readonly ImgurImageRow[]): ImgurImageRow[] =>
+export const mergeImages = (images: readonly ImageRow[]): ImageRow[] =>
 {
-	const merged = new Map<string, ImgurImageRow>();
+	const merged = new Map<string, ImageRow>();
 	for (const image of images)
 	{
-		const first = merged.get(image.imgurId);
+		const first = merged.get(image.id);
 		if (first === undefined)
 		{
 			merged.set(
-				image.imgurId,
+				image.id,
 				{
 					...image,
 				},
 			);
 			continue;
 		}
-		first.deleteHash ??= image.deleteHash;
+		first.imgurDeleteHash ??= image.imgurDeleteHash;
 		if (!first.height && image.height)
 		{
 			first.height = image.height;
@@ -168,7 +168,7 @@ export const mergeImgurImages = (images: readonly ImgurImageRow[]): ImgurImageRo
 		{
 			first.width = image.width;
 		}
-		first.imgurType ??= image.imgurType;
+		first.contentType ??= image.contentType;
 	}
 	return [...merged.values()];
 };

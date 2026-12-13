@@ -9,9 +9,10 @@
 import {eq} from "drizzle-orm";
 import {applyEvent, dryRunEvent, type EventResult, type IngestDependencies} from "../ingest/applyEvent.ts";
 import type {IngestEvent} from "../ingest/events.ts";
+import {keepStoredImageFacts} from "../ingest/imageFacts.ts";
 import {mapBlueprint} from "../ingest/mapBlueprint.ts";
 import {blueprint, dataImportTimestamp} from "../schema.ts";
-import {imgurImages} from "../tables.ts";
+import {images} from "../tables.ts";
 import {SYSTEM_TO_SENTINEL} from "../temporal/columns.ts";
 import {amendBlueprintAudit} from "./amendAudit.ts";
 import {commit, createUnitOfWork, findCurrent, type RowChange, temporalTable, upsert} from "../temporal/temporal.ts";
@@ -100,17 +101,17 @@ const reconcileImage = async (
 	// A new image is the blueprint event's to insert; this only corrects one already stored.
 	const stored = await findCurrent(
 		dependencies.db,
-		imgurImages,
+		images,
 		{
-			imgurId: rows.imgurImage.imgurId,
+			id: rows.image.id,
 		},
 	);
 	if (stored === undefined) return undefined;
 	const unitOfWork = createUnitOfWork(dependencies.db, dumpTime);
 	const change = await upsert(
 		unitOfWork,
-		imgurImages,
-		rows.imgurImage,
+		images,
+		await keepStoredImageFacts(dependencies.db, rows.image),
 		{
 			eventTime: dumpTime,
 		},
@@ -206,7 +207,7 @@ export const reconcile = async (
 		if (result.status === "ignored") report.ignored++;
 		// In shadow mode nothing was written, so the event's own dry run reports the same image again.
 		const changes = result.changes.filter(
-			(change) => isDrift(change) && !(image !== undefined && change.table === imgurImages.name),
+			(change) => isDrift(change) && !(image !== undefined && change.table === images.name),
 		);
 		if (image !== undefined) changes.push(image);
 		if (changes.length > 0)

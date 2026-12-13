@@ -38,7 +38,7 @@
 				"blueprint":
 				{
 					"key": "-OfMYbQ1vJZ_3IDtnfs_",
-					"imgurImageId": "Kq7amGs",
+					"imageId": "Kq7amGs",
 					"blueprintStringSha": "5f21130e3a9d8d08758cfc379fc6e7d7a8428e44b19923cd55b8d2fb133d74d8",
 					"createdById": "maU7je24W6cqfu9R5pdiHbhkmHA3",
 					"createdOn": 1764553029476,
@@ -82,11 +82,11 @@
 					"thumbnailData": null,
 					"fileName": null
 				},
-				"imgurImage":
+				"image":
 				{
-					"imgurId": "Kq7amGs",
-					"imgurType": "image/png",
-					"deleteHash": null,
+					"id": "Kq7amGs",
+					"contentType": "image/png",
+					"imgurDeleteHash": null,
 					"height": 0,
 					"width": 0
 				}
@@ -129,7 +129,7 @@
 				"blueprint":
 				{
 					"key": "-OfSVpopraTMQ4UyXJ7U",
-					"imgurImageId": "ve3pA88",
+					"imageId": "ve3pA88",
 					"blueprintStringSha": "69da305c77da94d8ee81428946f1b003d2e6ae272f089726f0d237c1a21819e2",
 					"createdById": "vYD05EfJnqT9gZVGGnWcPHvyD613",
 					"createdOn": 1764652965218,
@@ -168,11 +168,11 @@
 					"thumbnailData": null,
 					"fileName": null
 				},
-				"imgurImage":
+				"image":
 				{
-					"imgurId": "ve3pA88",
-					"imgurType": "image/png",
-					"deleteHash": null,
+					"id": "ve3pA88",
+					"contentType": "image/png",
+					"imgurDeleteHash": null,
 					"height": 0,
 					"width": 0
 				}
@@ -213,7 +213,7 @@
 				"blueprint":
 				{
 					"key": "-OfWgEWN5epxLd_XLAne",
-					"imgurImageId": "lgv5uv3",
+					"imageId": "lgv5uv3",
 					"blueprintStringSha": "b8018b853db2ab4ee74b7a7e2481c1176b04c174c3d1e7a86efdb8fdccfda5b7",
 					"createdById": "IJ6vGHaCqnQL9NVUHvsfg3b6GeR2",
 					"createdOn": 1764723063194,
@@ -242,11 +242,11 @@
 					"thumbnailData": null,
 					"fileName": null
 				},
-				"imgurImage":
+				"image":
 				{
-					"imgurId": "lgv5uv3",
-					"imgurType": "image/png",
-					"deleteHash": null,
+					"id": "lgv5uv3",
+					"contentType": "image/png",
+					"imgurDeleteHash": null,
 					"height": 0,
 					"width": 0
 				}
@@ -294,7 +294,7 @@
 				"blueprint":
 				{
 					"key": "-KYeNAYQVgk2DcbuORde",
-					"imgurImageId": "NElEDvC",
+					"imageId": "NElEDvC",
 					"blueprintStringSha": "8b5cbcbf7a328fd669f247e41cb9e1672d0927949ba83a2df1586c158f5f47cb",
 					"createdById": "9PnUqQyrWzMUfspiopFWpzKBncd2",
 					"createdOn": 1481400957226,
@@ -338,11 +338,11 @@
 					"thumbnailData": "thumbnail-6",
 					"fileName": null
 				},
-				"imgurImage":
+				"image":
 				{
-					"imgurId": "NElEDvC",
-					"imgurType": "image/png",
-					"deleteHash": "deletehash-5",
+					"id": "NElEDvC",
+					"contentType": "image/png",
+					"imgurDeleteHash": "deletehash-5",
 					"height": 0,
 					"width": 0
 				}
@@ -392,7 +392,7 @@
 				"blueprint":
 				{
 					"key": "-Kifx85ww99ZWLB-n-9S",
-					"imgurImageId": "QyMr1Rc",
+					"imageId": "QyMr1Rc",
 					"blueprintStringSha": "b4c7133785673e6deeca23c8a3f1f5a96db4c0a2dbb38db7eef065b95c80f5b1",
 					"createdById": "H3QlaVpvadfVuTpGGxs7016oR2K3",
 					"createdOn": 1493238583881,
@@ -436,11 +436,11 @@
 					"thumbnailData": "thumbnail-9",
 					"fileName": "zbTVvvP[1].png"
 				},
-				"imgurImage":
+				"image":
 				{
-					"imgurId": "QyMr1Rc",
-					"imgurType": "image/png",
-					"deleteHash": "deletehash-8",
+					"id": "QyMr1Rc",
+					"contentType": "image/png",
+					"imgurDeleteHash": "deletehash-8",
 					"height": 0,
 					"width": 0
 				}
@@ -491,7 +491,7 @@
 				"blueprint":
 				{
 					"key": "-KjEMCewunRtmK5dCvyT",
-					"imgurImageId": "fMYDftk",
+					"imageId": "fMYDftk",
 					"blueprintStringSha": "2440ea1808fdf689e0ec632b3b8b96d99526d3c1fd47e019757075ec0c06ccde",
 					"createdById": "1mWNpXvBKWel5dpejdaG7pdDQbs2",
 					"createdOn": 1493832620873,
@@ -540,11 +540,11 @@
 					"thumbnailData": "thumbnail-12",
 					"fileName": "compactbatteryassembly-aa.png"
 				},
-				"imgurImage":
+				"image":
 				{
-					"imgurId": "fMYDftk",
-					"imgurType": "image/png",
-					"deleteHash": "deletehash-11",
+					"id": "fMYDftk",
+					"contentType": "image/png",
+					"imgurDeleteHash": "deletehash-11",
 					"height": 0,
 					"width": 0
 				}
@@ -596,7 +596,7 @@
 				"blueprint":
 				{
 					"key": "-KYVL2qnlOpHomJAj-eB",
-					"imgurImageId": "RLRq4nd",
+					"imageId": "RLRq4nd",
 					"blueprintStringSha": "7b6d6cec1a83d29c212ea1a3eb00e849794754a2f47840be201fe2a0fa60b9db",
 					"createdById": "H3QlaVpvadfVuTpGGxs7016oR2K3",
 					"createdOn": 1481232629231,
@@ -640,11 +640,11 @@
 					"thumbnailData": "thumbnail-16",
 					"fileName": "☀️ MadZuris Mk3 Solar Build.png"
 				},
-				"imgurImage":
+				"image":
 				{
-					"imgurId": "RLRq4nd",
-					"imgurType": "image/jpeg",
-					"deleteHash": "deletehash-15",
+					"id": "RLRq4nd",
+					"contentType": "image/jpeg",
+					"imgurDeleteHash": "deletehash-15",
 					"height": 1728,
 					"width": 1728
 				}
@@ -693,7 +693,7 @@
 				"blueprint":
 				{
 					"key": "-LYAbKNKXeM8wG3A1BiK",
-					"imgurImageId": "VMUQ6PV",
+					"imageId": "VMUQ6PV",
 					"blueprintStringSha": "de12b16a8007b341c5cae3965ec096c3652880fc1ba5738dde075dcfbaabb83f",
 					"createdById": "hvQ7Fok9iSVUaez7NCkyj2cgP9i1",
 					"createdOn": 1549604312777,
@@ -737,11 +737,11 @@
 					"thumbnailData": "thumbnail-19",
 					"fileName": "all purpose smelting.JPG"
 				},
-				"imgurImage":
+				"image":
 				{
-					"imgurId": "VMUQ6PV",
-					"imgurType": "image/jpeg",
-					"deleteHash": "deletehash-17",
+					"id": "VMUQ6PV",
+					"contentType": "image/jpeg",
+					"imgurDeleteHash": "deletehash-17",
 					"height": 703,
 					"width": 635
 				}
@@ -791,7 +791,7 @@
 				"blueprint":
 				{
 					"key": "-LYFn_PN6YEiinkVtAfe",
-					"imgurImageId": "J3QSzCM",
+					"imageId": "J3QSzCM",
 					"blueprintStringSha": "f90532d4b026577153a0f5708f3656e3e0f98a925478b9e093747e5a3cd7c68c",
 					"createdById": "QBq0TJtdR5VAiTdh5DKdPLMWgyo1",
 					"createdOn": 1549691410096,
@@ -840,11 +840,11 @@
 					"thumbnailData": "thumbnail-22",
 					"fileName": "progressbars.png"
 				},
-				"imgurImage":
+				"image":
 				{
-					"imgurId": "J3QSzCM",
-					"imgurType": "image/png",
-					"deleteHash": "deletehash-20",
+					"id": "J3QSzCM",
+					"contentType": "image/png",
+					"imgurDeleteHash": "deletehash-20",
 					"height": 579,
 					"width": 728
 				}
@@ -894,7 +894,7 @@
 				"blueprint":
 				{
 					"key": "-KjJ3CtQJvF3lWYrJTXV",
-					"imgurImageId": "elNdiMi",
+					"imageId": "elNdiMi",
 					"blueprintStringSha": "3d8bb542d4ef3b757f24f0e237eafc8297710711a2c27921cc31fc23ea381fb9",
 					"createdById": "H3QlaVpvadfVuTpGGxs7016oR2K3",
 					"createdOn": 1493911527049,
@@ -938,11 +938,11 @@
 					"thumbnailData": "thumbnail-25",
 					"fileName": "uuEYbcM[1].png"
 				},
-				"imgurImage":
+				"image":
 				{
-					"imgurId": "elNdiMi",
-					"imgurType": "image/png",
-					"deleteHash": "deletehash-24",
+					"id": "elNdiMi",
+					"contentType": "image/png",
+					"imgurDeleteHash": "deletehash-24",
 					"height": 0,
 					"width": 0
 				}
@@ -992,7 +992,7 @@
 				"blueprint":
 				{
 					"key": "-KjUiaibx5dJBC9svbMy",
-					"imgurImageId": "U0TgIPa",
+					"imageId": "U0TgIPa",
 					"blueprintStringSha": "166dad9a66d0352ab8b68da1038486926603b896542cf18c81367e0cfd2fe264",
 					"createdById": "H3QlaVpvadfVuTpGGxs7016oR2K3",
 					"createdOn": 1494107188222,
@@ -1036,11 +1036,11 @@
 					"thumbnailData": "thumbnail-28",
 					"fileName": "3lwv0h205wvy.jpg"
 				},
-				"imgurImage":
+				"image":
 				{
-					"imgurId": "U0TgIPa",
-					"imgurType": "image/png",
-					"deleteHash": "deletehash-27",
+					"id": "U0TgIPa",
+					"contentType": "image/png",
+					"imgurDeleteHash": "deletehash-27",
 					"height": 0,
 					"width": 0
 				}
@@ -1090,7 +1090,7 @@
 				"blueprint":
 				{
 					"key": "-KjmZa8RznafImLVCmO1",
-					"imgurImageId": "dTgavBZ",
+					"imageId": "dTgavBZ",
 					"blueprintStringSha": "5d206ef2e1f53e186ea6480b970c081c75ae5e2eb40ba7dd3c1095d4be7a03c0",
 					"createdById": "H3QlaVpvadfVuTpGGxs7016oR2K3",
 					"createdOn": 1494423331883,
@@ -1134,11 +1134,11 @@
 					"thumbnailData": "thumbnail-31",
 					"fileName": "Circuit Red Octagon.PNG"
 				},
-				"imgurImage":
+				"image":
 				{
-					"imgurId": "dTgavBZ",
-					"imgurType": "image/png",
-					"deleteHash": "deletehash-30",
+					"id": "dTgavBZ",
+					"contentType": "image/png",
+					"imgurDeleteHash": "deletehash-30",
 					"height": 0,
 					"width": 0
 				}
@@ -1196,7 +1196,7 @@
 				"blueprint":
 				{
 					"key": "-Kly_Swi1toD0g2nG8RG",
-					"imgurImageId": "SXaD476",
+					"imageId": "SXaD476",
 					"blueprintStringSha": "bbaa9d3516c04554d5b3d9ee4e895d61b582fe283a395adb3c7dee06ea4baf78",
 					"createdById": "JS3xB4ApyfeKYh0kVKvk0Wj9EXC3",
 					"createdOn": 1496772370321,
@@ -1265,11 +1265,11 @@
 					"thumbnailData": "thumbnail-34",
 					"fileName": "Bot Production Control Centre.PNG"
 				},
-				"imgurImage":
+				"image":
 				{
-					"imgurId": "SXaD476",
-					"imgurType": "image/jpeg",
-					"deleteHash": "deletehash-32",
+					"id": "SXaD476",
+					"contentType": "image/jpeg",
+					"imgurDeleteHash": "deletehash-32",
 					"height": 906,
 					"width": 1185
 				}
@@ -1325,7 +1325,7 @@
 				"blueprint":
 				{
 					"key": "-KpA3KRLX9R1m9nnZwbp",
-					"imgurImageId": "ieELfxj",
+					"imageId": "ieELfxj",
 					"blueprintStringSha": "dcfa053d4c20c45342ec597f950361c8081caac13e813a3601d575fe25c01c9d",
 					"createdById": "HUwFUow6Xtf73NeNmrxXJY5tdYJ3",
 					"createdOn": 1500203014087,
@@ -1384,11 +1384,11 @@
 					"thumbnailData": "thumbnail-37",
 					"fileName": "oil-lamps.GIF"
 				},
-				"imgurImage":
+				"image":
 				{
-					"imgurId": "ieELfxj",
-					"imgurType": "image/gif",
-					"deleteHash": "deletehash-35",
+					"id": "ieELfxj",
+					"contentType": "image/gif",
+					"imgurDeleteHash": "deletehash-35",
 					"height": 478,
 					"width": 613
 				}
@@ -1444,7 +1444,7 @@
 				"blueprint":
 				{
 					"key": "-KpA4Eum5qiKz9z38Hr4",
-					"imgurImageId": "ZP3xciU",
+					"imageId": "ZP3xciU",
 					"blueprintStringSha": "9485ea4e7a36837405aa036124c4ade759d729adb2a70443d0d7e28b81bfe594",
 					"createdById": "HUwFUow6Xtf73NeNmrxXJY5tdYJ3",
 					"createdOn": 1500203253607,
@@ -1503,11 +1503,11 @@
 					"thumbnailData": "thumbnail-40",
 					"fileName": "tech-lamp-infos.JPG"
 				},
-				"imgurImage":
+				"image":
 				{
-					"imgurId": "ZP3xciU",
-					"imgurType": "image/jpeg",
-					"deleteHash": "deletehash-38",
+					"id": "ZP3xciU",
+					"contentType": "image/jpeg",
+					"imgurDeleteHash": "deletehash-38",
 					"height": 450,
 					"width": 619
 				}
@@ -1551,7 +1551,7 @@
 				"blueprint":
 				{
 					"key": "-LZsoWvmMhC2rAaRhFQG",
-					"imgurImageId": "pAhDGX7",
+					"imageId": "pAhDGX7",
 					"blueprintStringSha": "16db774f48338d41d24fcfd779dba066d4e8b2c81f0671763e6e6c565393177c",
 					"createdById": "79Z7LwsWe6aJj57pkUp3b17lMdm2",
 					"createdOn": 1551436488591,
@@ -1595,11 +1595,11 @@
 					"thumbnailData": null,
 					"fileName": "solar1.png"
 				},
-				"imgurImage":
+				"image":
 				{
-					"imgurId": "pAhDGX7",
-					"imgurType": "image/png",
-					"deleteHash": "deletehash-41",
+					"id": "pAhDGX7",
+					"contentType": "image/png",
+					"imgurDeleteHash": "deletehash-41",
 					"height": 467,
 					"width": 467
 				}
@@ -1642,7 +1642,7 @@
 				"blueprint":
 				{
 					"key": "-Le9G-nDjdAkhsdWZzx-",
-					"imgurImageId": "DLRIf1s",
+					"imageId": "DLRIf1s",
 					"blueprintStringSha": "f5cd1387198178f93d62714a7ff6e348d86c8dfe78b9bbb59550447f2f0a0dac",
 					"createdById": "3q9RBx9ECyTNnkXCV4pRZLyHLrF3",
 					"createdOn": 1557097876755,
@@ -1681,11 +1681,11 @@
 					"thumbnailData": null,
 					"fileName": "melin kovarex.png"
 				},
-				"imgurImage":
+				"image":
 				{
-					"imgurId": "DLRIf1s",
-					"imgurType": "image/png",
-					"deleteHash": "deletehash-42",
+					"id": "DLRIf1s",
+					"contentType": "image/png",
+					"imgurDeleteHash": "deletehash-42",
 					"height": 560,
 					"width": 928
 				}
@@ -1730,7 +1730,7 @@
 				"blueprint":
 				{
 					"key": "-Lpt-HxYeStQ8usB1yuH",
-					"imgurImageId": "JSgSaRj",
+					"imageId": "JSgSaRj",
 					"blueprintStringSha": "d06a3e25ee2b6718faf011fc0da643d1610feffb59c86eaea34c79f9263b3df6",
 					"createdById": "oMDvg2kOdEYh3ydv8N31faq27f22",
 					"createdOn": 1569693183972,
@@ -1779,11 +1779,11 @@
 					"thumbnailData": null,
 					"fileName": "Anmerkung 2019-09-28 194251.png"
 				},
-				"imgurImage":
+				"image":
 				{
-					"imgurId": "JSgSaRj",
-					"imgurType": "image/png",
-					"deleteHash": "deletehash-43",
+					"id": "JSgSaRj",
+					"contentType": "image/png",
+					"imgurDeleteHash": "deletehash-43",
 					"height": 625,
 					"width": 291
 				}
@@ -1827,7 +1827,7 @@
 				"blueprint":
 				{
 					"key": "-KZGWLyk2z5K_sR27Q9v",
-					"imgurImageId": "xt5PoZf",
+					"imageId": "xt5PoZf",
 					"blueprintStringSha": "428182ef9b3d99789ebad2ffa4498a807e551b239b6b4711dab38eec41f784f1",
 					"createdById": "IJeRHjOutkUArJr9FgbCnBuBNY42",
 					"createdOn": 1482057674799,
@@ -1850,11 +1850,11 @@
 					"thumbnailData": "thumbnail-46",
 					"fileName": null
 				},
-				"imgurImage":
+				"image":
 				{
-					"imgurId": "xt5PoZf",
-					"imgurType": "image/jpeg",
-					"deleteHash": "deletehash-44",
+					"id": "xt5PoZf",
+					"contentType": "image/jpeg",
+					"imgurDeleteHash": "deletehash-44",
 					"height": 570,
 					"width": 1581
 				}
@@ -1900,7 +1900,7 @@
 				"blueprint":
 				{
 					"key": "-K_Mh0L2TuhqZ0ovwWay",
-					"imgurImageId": "GhjSwXE",
+					"imageId": "GhjSwXE",
 					"blueprintStringSha": "deb4b5f2ffe0c7c48be0eeac8273903d16a1bab142d0264098a438e0d2c9cadc",
 					"createdById": "FUPNuTqREVUgdpLgGwKtyYv3iKH2",
 					"createdOn": 1483235137098,
@@ -1923,11 +1923,11 @@
 					"thumbnailData": "thumbnail-49",
 					"fileName": "Turrent Shield.PNG"
 				},
-				"imgurImage":
+				"image":
 				{
-					"imgurId": "GhjSwXE",
-					"imgurType": "image/jpeg",
-					"deleteHash": "deletehash-47",
+					"id": "GhjSwXE",
+					"contentType": "image/jpeg",
+					"imgurDeleteHash": "deletehash-47",
 					"height": 801,
 					"width": 808
 				}
@@ -1973,7 +1973,7 @@
 				"blueprint":
 				{
 					"key": "-K_MhiNtpuul8SEkW7Rs",
-					"imgurImageId": "xd6bSXy",
+					"imageId": "xd6bSXy",
 					"blueprintStringSha": "9fc033ffc71a260d8da87ca6cba1a1a0aa10b6aa34a461993d9f3fcbc7b11775",
 					"createdById": "FUPNuTqREVUgdpLgGwKtyYv3iKH2",
 					"createdOn": 1483235321607,
@@ -1996,11 +1996,11 @@
 					"thumbnailData": "thumbnail-52",
 					"fileName": "Laser Turtle.PNG"
 				},
-				"imgurImage":
+				"image":
 				{
-					"imgurId": "xd6bSXy",
-					"imgurType": "image/png",
-					"deleteHash": "deletehash-50",
+					"id": "xd6bSXy",
+					"contentType": "image/png",
+					"imgurDeleteHash": "deletehash-50",
 					"height": 570,
 					"width": 552
 				}
@@ -2051,7 +2051,7 @@
 				"blueprint":
 				{
 					"key": "-KkO6x2IIIDsRIZs5wBc",
-					"imgurImageId": "iK9EKKT",
+					"imageId": "iK9EKKT",
 					"blueprintStringSha": "a1d7b07727aed44b872b04323291ea15f15a1f21322004812e1726cc27fa0730",
 					"createdById": "CEwbYiSA70Qv7soQUYVOVk1nVqY2",
 					"createdOn": 1495070136813,
@@ -2095,11 +2095,11 @@
 					"thumbnailData": null,
 					"fileName": "belt factory.tiff"
 				},
-				"imgurImage":
+				"image":
 				{
-					"imgurId": "iK9EKKT",
-					"imgurType": "image/png",
-					"deleteHash": "deletehash-53",
+					"id": "iK9EKKT",
+					"contentType": "image/png",
+					"imgurDeleteHash": "deletehash-53",
 					"height": 1216,
 					"width": 1030
 				}
@@ -2149,7 +2149,7 @@
 				"blueprint":
 				{
 					"key": "-KkOMhxwVGemt2uQNpXe",
-					"imgurImageId": "89jGroD",
+					"imageId": "89jGroD",
 					"blueprintStringSha": "a7671a29095d61676cd554c58a8fe210b7464b45c3ff83b4bee334558c1421ae",
 					"createdById": "CEwbYiSA70Qv7soQUYVOVk1nVqY2",
 					"createdOn": 1495074266598,
@@ -2188,11 +2188,11 @@
 					"thumbnailData": null,
 					"fileName": "stacker.tiff"
 				},
-				"imgurImage":
+				"image":
 				{
-					"imgurId": "89jGroD",
-					"imgurType": "image/png",
-					"deleteHash": "deletehash-55",
+					"id": "89jGroD",
+					"contentType": "image/png",
+					"imgurDeleteHash": "deletehash-55",
 					"height": 1052,
 					"width": 1098
 				}
@@ -2243,7 +2243,7 @@
 				"blueprint":
 				{
 					"key": "-KkOOq2UXU8cyhKuaFP6",
-					"imgurImageId": "jyYEmsQ",
+					"imageId": "jyYEmsQ",
 					"blueprintStringSha": "7803b74cce932156a0bb5d812e6aaf2f3770532f6b1194ef323cd92d47e7a372",
 					"createdById": "CEwbYiSA70Qv7soQUYVOVk1nVqY2",
 					"createdOn": 1495074824004,
@@ -2287,11 +2287,11 @@
 					"thumbnailData": null,
 					"fileName": "solar.tiff"
 				},
-				"imgurImage":
+				"image":
 				{
-					"imgurId": "jyYEmsQ",
-					"imgurType": "image/png",
-					"deleteHash": "deletehash-57",
+					"id": "jyYEmsQ",
+					"contentType": "image/png",
+					"imgurDeleteHash": "deletehash-57",
 					"height": 916,
 					"width": 642
 				}
@@ -2343,7 +2343,7 @@
 				"blueprint":
 				{
 					"key": "-KietyiL1H-mqf01qnxZ",
-					"imgurImageId": "rANEcIx",
+					"imageId": "rANEcIx",
 					"blueprintStringSha": "1458eaaa216bffd92082ba4aacd4ac233e22a2a86648974c2d18d67a6239a3d2",
 					"createdById": "H3QlaVpvadfVuTpGGxs7016oR2K3",
 					"createdOn": 1493220977743,
@@ -2382,11 +2382,11 @@
 					"thumbnailData": "thumbnail-61",
 					"fileName": "Train production.png"
 				},
-				"imgurImage":
+				"image":
 				{
-					"imgurId": "rANEcIx",
-					"imgurType": "image/jpeg",
-					"deleteHash": "deletehash-59",
+					"id": "rANEcIx",
+					"contentType": "image/jpeg",
+					"imgurDeleteHash": "deletehash-59",
 					"height": 1080,
 					"width": 1607
 				}
@@ -2438,7 +2438,7 @@
 				"blueprint":
 				{
 					"key": "-Kl-a5-7hM9UdJQEYzjU",
-					"imgurImageId": "3ii5th2",
+					"imageId": "3ii5th2",
 					"blueprintStringSha": "6928bd40d13648400687e3004854d5f0d798c993461c0190f8f16ced7fe3cf1b",
 					"createdById": "H3QlaVpvadfVuTpGGxs7016oR2K3",
 					"createdOn": 1495732346948,
@@ -2477,11 +2477,11 @@
 					"thumbnailData": "thumbnail-64",
 					"fileName": "Power Indicator with Alarm.PNG"
 				},
-				"imgurImage":
+				"image":
 				{
-					"imgurId": "3ii5th2",
-					"imgurType": "image/jpeg",
-					"deleteHash": "deletehash-62",
+					"id": "3ii5th2",
+					"contentType": "image/jpeg",
+					"imgurDeleteHash": "deletehash-62",
 					"height": 1035,
 					"width": 1093
 				}
@@ -2535,7 +2535,7 @@
 				"blueprint":
 				{
 					"key": "-Kn-3OCDShPOKF0Re2xB",
-					"imgurImageId": "jsJXABJ",
+					"imageId": "jsJXABJ",
 					"blueprintStringSha": "02c708084ae59ee85c837af7ff1732cfeb4bdd623eb15c17a1c8053bdda06f22",
 					"createdById": "puOvSGUIcpV9TG44BoKY5iLkPaE3",
 					"createdOn": 1497870996569,
@@ -2584,11 +2584,11 @@
 					"thumbnailData": "thumbnail-67",
 					"fileName": "Безымянный.png"
 				},
-				"imgurImage":
+				"image":
 				{
-					"imgurId": "jsJXABJ",
-					"imgurType": "image/jpeg",
-					"deleteHash": "deletehash-65",
+					"id": "jsJXABJ",
+					"contentType": "image/jpeg",
+					"imgurDeleteHash": "deletehash-65",
 					"height": 900,
 					"width": 1600
 				}
@@ -2641,7 +2641,7 @@
 				"blueprint":
 				{
 					"key": "-Kn1XhlDX1I162XfhLxL",
-					"imgurImageId": "tKe7GYp",
+					"imageId": "tKe7GYp",
 					"blueprintStringSha": "c44600426fb209b527069d0f97e3d575c811fbfe439c172ebc77e405862c776b",
 					"createdById": "H3QlaVpvadfVuTpGGxs7016oR2K3",
 					"createdOn": 1497912499354,
@@ -2685,11 +2685,11 @@
 					"thumbnailData": "thumbnail-71",
 					"fileName": "MadZuri's Mk4 Solar Build.png"
 				},
-				"imgurImage":
+				"image":
 				{
-					"imgurId": "tKe7GYp",
-					"imgurType": "image/png",
-					"deleteHash": "deletehash-70",
+					"id": "tKe7GYp",
+					"contentType": "image/png",
+					"imgurDeleteHash": "deletehash-70",
 					"height": 1280,
 					"width": 1280
 				}
@@ -2742,7 +2742,7 @@
 				"blueprint":
 				{
 					"key": "-KoxCfEzan9joRDggbvs",
-					"imgurImageId": "WAqbYgN",
+					"imageId": "WAqbYgN",
 					"blueprintStringSha": "8e61e955aa020a34ece5796002f93229a0e59f958115663886250096068fd6f1",
 					"createdById": "aHiYrw4MCfVBwnzK33nYoXdipK63",
 					"createdOn": 1499970581724,
@@ -2786,11 +2786,11 @@
 					"thumbnailData": "thumbnail-75",
 					"fileName": "uranium-235.png"
 				},
-				"imgurImage":
+				"image":
 				{
-					"imgurId": "WAqbYgN",
-					"imgurType": "image/jpeg",
-					"deleteHash": "deletehash-74",
+					"id": "WAqbYgN",
+					"contentType": "image/jpeg",
+					"imgurDeleteHash": "deletehash-74",
 					"height": 819,
 					"width": 603
 				}
@@ -2841,7 +2841,7 @@
 				"blueprint":
 				{
 					"key": "-KrJOX7gQm-fGJcmdPlc",
-					"imgurImageId": "PEyxtfD",
+					"imageId": "PEyxtfD",
 					"blueprintStringSha": "904a7c8ce27c99a7e1aa87a1b1a34dba52e761d11779d51a9d8e8f5e6eca9a49",
 					"createdById": "ryb99v3nkjM1ByH6QDz9iZzvAwf1",
 					"createdOn": 1502507049621,
@@ -2875,11 +2875,11 @@
 					"thumbnailData": "thumbnail-79",
 					"fileName": "piercing-ammo-mfg-design.jpg"
 				},
-				"imgurImage":
+				"image":
 				{
-					"imgurId": "PEyxtfD",
-					"imgurType": "image/png",
-					"deleteHash": "deletehash-78",
+					"id": "PEyxtfD",
+					"contentType": "image/png",
+					"imgurDeleteHash": "deletehash-78",
 					"height": 918,
 					"width": 399
 				}
@@ -2932,7 +2932,7 @@
 				"blueprint":
 				{
 					"key": "-KuTnAwncOKWGdRP8txp",
-					"imgurImageId": "3ruxkz7",
+					"imageId": "3ruxkz7",
 					"blueprintStringSha": "aec16d6d7d4dcb7a46c13c8ff03ee06f62bd91b58575e6be96a86d5d71a48517",
 					"createdById": "Y9pLrcdrVOV2v7nOPNsvZkfuC4k1",
 					"createdOn": 1505902772141,
@@ -2976,11 +2976,11 @@
 					"thumbnailData": "thumbnail-83",
 					"fileName": "scciencpak2.png"
 				},
-				"imgurImage":
+				"image":
 				{
-					"imgurId": "3ruxkz7",
-					"imgurType": "image/png",
-					"deleteHash": "deletehash-82",
+					"id": "3ruxkz7",
+					"contentType": "image/png",
+					"imgurDeleteHash": "deletehash-82",
 					"height": 615,
 					"width": 946
 				}
@@ -3033,7 +3033,7 @@
 				"blueprint":
 				{
 					"key": "-KudzGB86nFE7YTo2Mag",
-					"imgurImageId": "LQUecAW",
+					"imageId": "LQUecAW",
 					"blueprintStringSha": "2cbaf0340547101166ddfd21e6b33adf536c36d699cc2ad3d04a9f6a7441976f",
 					"createdById": "H3QlaVpvadfVuTpGGxs7016oR2K3",
 					"createdOn": 1506090488697,
@@ -3077,11 +3077,11 @@
 					"thumbnailData": "thumbnail-87",
 					"fileName": "Compact, perfect ratio Module setup.jpg"
 				},
-				"imgurImage":
+				"image":
 				{
-					"imgurId": "LQUecAW",
-					"imgurType": "image/png",
-					"deleteHash": "deletehash-86",
+					"id": "LQUecAW",
+					"contentType": "image/png",
+					"imgurDeleteHash": "deletehash-86",
 					"height": 704,
 					"width": 640
 				}
@@ -3134,7 +3134,7 @@
 				"blueprint":
 				{
 					"key": "-Kv3b4aJ1oSp7lmJOz1a",
-					"imgurImageId": "0MfIOp9",
+					"imageId": "0MfIOp9",
 					"blueprintStringSha": "264a1408a61b5318c11dcfd79635991e14d35e4676a0ca3a88edaf295dc2bfd5",
 					"createdById": "Y9pLrcdrVOV2v7nOPNsvZkfuC4k1",
 					"createdOn": 1506537134927,
@@ -3178,11 +3178,11 @@
 					"thumbnailData": "thumbnail-91",
 					"fileName": "ammo.png"
 				},
-				"imgurImage":
+				"image":
 				{
-					"imgurId": "0MfIOp9",
-					"imgurType": "image/jpeg",
-					"deleteHash": "deletehash-90",
+					"id": "0MfIOp9",
+					"contentType": "image/jpeg",
+					"imgurDeleteHash": "deletehash-90",
 					"height": 440,
 					"width": 1783
 				}
@@ -3233,7 +3233,7 @@
 				"blueprint":
 				{
 					"key": "-KwXOfx-idnzusaVWAZH",
-					"imgurImageId": "TJTxyYd",
+					"imageId": "TJTxyYd",
 					"blueprintStringSha": "533b9f83b363d910b500b6701ca0ed00af5b3bb0ec772e43626099bb9cb790a0",
 					"createdById": "Ojh0Lmt8dPMoyeQpyF1qE5VblFI3",
 					"createdOn": 1508110680081,
@@ -3277,11 +3277,11 @@
 					"thumbnailData": "thumbnail-94",
 					"fileName": "CompactJB.png"
 				},
-				"imgurImage":
+				"image":
 				{
-					"imgurId": "TJTxyYd",
-					"imgurType": "image/jpeg",
-					"deleteHash": "deletehash-92",
+					"id": "TJTxyYd",
+					"contentType": "image/jpeg",
+					"imgurDeleteHash": "deletehash-92",
 					"height": 810,
 					"width": 1107
 				}
@@ -3330,7 +3330,7 @@
 				"blueprint":
 				{
 					"key": "-KwXSzB2XMt8zUhw10hM",
-					"imgurImageId": "wCJyZeD",
+					"imageId": "wCJyZeD",
 					"blueprintStringSha": "a8b1e159e6e443c71cbd502d2723a3326ff312018ffa8e0e9f16d0daa27580e6",
 					"createdById": "Ojh0Lmt8dPMoyeQpyF1qE5VblFI3",
 					"createdOn": 1508111807513,
@@ -3364,11 +3364,11 @@
 					"thumbnailData": "thumbnail-97",
 					"fileName": "Labs.png"
 				},
-				"imgurImage":
+				"image":
 				{
-					"imgurId": "wCJyZeD",
-					"imgurType": "image/jpeg",
-					"deleteHash": "deletehash-95",
+					"id": "wCJyZeD",
+					"contentType": "image/jpeg",
+					"imgurDeleteHash": "deletehash-95",
 					"height": 1080,
 					"width": 1920
 				}
@@ -3419,7 +3419,7 @@
 				"blueprint":
 				{
 					"key": "-KwXWme3UFr3nH4nCjrf",
-					"imgurImageId": "8yK1wjD",
+					"imageId": "8yK1wjD",
 					"blueprintStringSha": "ea4e561a38fc8c5cf494baeaeaada085de8834229a83085265a8bc791b0510ab",
 					"createdById": "Ojh0Lmt8dPMoyeQpyF1qE5VblFI3",
 					"createdOn": 1508112804760,
@@ -3463,11 +3463,11 @@
 					"thumbnailData": "thumbnail-100",
 					"fileName": "Middle BuckUp.png"
 				},
-				"imgurImage":
+				"image":
 				{
-					"imgurId": "8yK1wjD",
-					"imgurType": "image/jpeg",
-					"deleteHash": "deletehash-98",
+					"id": "8yK1wjD",
+					"contentType": "image/jpeg",
+					"imgurDeleteHash": "deletehash-98",
 					"height": 506,
 					"width": 978
 				}
@@ -3515,7 +3515,7 @@
 				"blueprint":
 				{
 					"key": "-LYGJMGWwOB3qEdM6aa3",
-					"imgurImageId": "Y39Fun4",
+					"imageId": "Y39Fun4",
 					"blueprintStringSha": "cc4f5e03c88a7e1a55eed0450aba0297a020d838ebbc671aa7a1802ebdd3ac9d",
 					"createdById": "CN9CsIuHcuaGlmoZQK0Sjkl98743",
 					"createdOn": 1549700003418,
@@ -3554,11 +3554,11 @@
 					"thumbnailData": "thumbnail-103",
 					"fileName": "early-game-smelter-for-steel.PNG"
 				},
-				"imgurImage":
+				"image":
 				{
-					"imgurId": "Y39Fun4",
-					"imgurType": "image/jpeg",
-					"deleteHash": "deletehash-101",
+					"id": "Y39Fun4",
+					"contentType": "image/jpeg",
+					"imgurDeleteHash": "deletehash-101",
 					"height": 898,
 					"width": 1152
 				}
@@ -3607,7 +3607,7 @@
 				"blueprint":
 				{
 					"key": "-LYIU7E7l1Lrn1ve0kFg",
-					"imgurImageId": "lbJe1kG",
+					"imageId": "lbJe1kG",
 					"blueprintStringSha": "27a0d4849e24b195f90e1d42e0ad0e0e17583e581fdd4f6b89834bedb5f0afdd",
 					"createdById": "iy8ClTmaxoVWWtGWlpdVYXiHLhv1",
 					"createdOn": 1549736379539,
@@ -3651,11 +3651,11 @@
 					"thumbnailData": "thumbnail-106",
 					"fileName": "20190209211132_1.jpg"
 				},
-				"imgurImage":
+				"image":
 				{
-					"imgurId": "lbJe1kG",
-					"imgurType": "image/jpeg",
-					"deleteHash": "deletehash-104",
+					"id": "lbJe1kG",
+					"contentType": "image/jpeg",
+					"imgurDeleteHash": "deletehash-104",
 					"height": 1156,
 					"width": 770
 				}
@@ -3703,7 +3703,7 @@
 				"blueprint":
 				{
 					"key": "-LYIXVBtNNnpf4sLCtBo",
-					"imgurImageId": "akcawdR",
+					"imageId": "akcawdR",
 					"blueprintStringSha": "69255d2e88074f47843dceb383d55891a4225f6178b13350983e1adf7465d414",
 					"createdById": "iy8ClTmaxoVWWtGWlpdVYXiHLhv1",
 					"createdOn": 1549737264126,
@@ -3742,11 +3742,11 @@
 					"thumbnailData": "thumbnail-109",
 					"fileName": "20190209212624_1.jpg"
 				},
-				"imgurImage":
+				"image":
 				{
-					"imgurId": "akcawdR",
-					"imgurType": "image/jpeg",
-					"deleteHash": "deletehash-107",
+					"id": "akcawdR",
+					"contentType": "image/jpeg",
+					"imgurDeleteHash": "deletehash-107",
 					"height": 1222,
 					"width": 881
 				}
@@ -3796,7 +3796,7 @@
 				"blueprint":
 				{
 					"key": "-KY_A4qxNbkiBv1yNPI5",
-					"imgurImageId": "bRnwK7Z",
+					"imageId": "bRnwK7Z",
 					"blueprintStringSha": "2903e1b166afa65ddea452fac8ffce7be04a397f12561920945a13897a9ef7d0",
 					"createdById": "H3QlaVpvadfVuTpGGxs7016oR2K3",
 					"createdOn": 1481313639926,
@@ -3835,11 +3835,11 @@
 					"thumbnailData": "thumbnail-112",
 					"fileName": null
 				},
-				"imgurImage":
+				"image":
 				{
-					"imgurId": "bRnwK7Z",
-					"imgurType": "image/jpeg",
-					"deleteHash": "deletehash-110",
+					"id": "bRnwK7Z",
+					"contentType": "image/jpeg",
+					"imgurDeleteHash": "deletehash-110",
 					"height": 1897,
 					"width": 288
 				}
@@ -3889,7 +3889,7 @@
 				"blueprint":
 				{
 					"key": "-KY_BySvaQCx8DR0S_NZ",
-					"imgurImageId": "5G2CEKL",
+					"imageId": "5G2CEKL",
 					"blueprintStringSha": "433600daf96364a0a2efd7b925f56a8f3af361ac9da07431a7a8177b53f5a6e0",
 					"createdById": "H3QlaVpvadfVuTpGGxs7016oR2K3",
 					"createdOn": 1481314133984,
@@ -3928,11 +3928,11 @@
 					"thumbnailData": "thumbnail-115",
 					"fileName": null
 				},
-				"imgurImage":
+				"image":
 				{
-					"imgurId": "5G2CEKL",
-					"imgurType": "image/jpeg",
-					"deleteHash": "deletehash-113",
+					"id": "5G2CEKL",
+					"contentType": "image/jpeg",
+					"imgurDeleteHash": "deletehash-113",
 					"height": 1322,
 					"width": 288
 				}
@@ -3983,7 +3983,7 @@
 				"blueprint":
 				{
 					"key": "-KYbIg8cULtwPnFfpb7b",
-					"imgurImageId": "p3bE9Pw",
+					"imageId": "p3bE9Pw",
 					"blueprintStringSha": "c72794f5123a45af0c75c557a1d6c7919a0169c6e0cf688dfbb5b034975adf2c",
 					"createdById": "SbpjQRsuPRSJpUjnRkCGtSoTIAk1",
 					"createdOn": 1481349448469,
@@ -4027,11 +4027,11 @@
 					"thumbnailData": "thumbnail-118",
 					"fileName": null
 				},
-				"imgurImage":
+				"image":
 				{
-					"imgurId": "p3bE9Pw",
-					"imgurType": "image/jpeg",
-					"deleteHash": "deletehash-116",
+					"id": "p3bE9Pw",
+					"contentType": "image/jpeg",
+					"imgurDeleteHash": "deletehash-116",
 					"height": 1244,
 					"width": 1244
 				}
@@ -4082,7 +4082,7 @@
 				"blueprint":
 				{
 					"key": "-KYcDgD30qUnuPBXl6kW",
-					"imgurImageId": "dYDcmN5",
+					"imageId": "dYDcmN5",
 					"blueprintStringSha": "2f2e5ae3a652cf31a3177d8b4b08acae60cc491d3d57eec3d67c346fde441e2b",
 					"createdById": "XURuGZ1uGHWt4Ltoi7K4P5l0UEq1",
 					"createdOn": 1481364915291,
@@ -4126,11 +4126,11 @@
 					"thumbnailData": "thumbnail-121",
 					"fileName": null
 				},
-				"imgurImage":
+				"image":
 				{
-					"imgurId": "dYDcmN5",
-					"imgurType": "image/png",
-					"deleteHash": "deletehash-119",
+					"id": "dYDcmN5",
+					"contentType": "image/png",
+					"imgurDeleteHash": "deletehash-119",
 					"height": 229,
 					"width": 237
 				}
@@ -4179,7 +4179,7 @@
 				"blueprint":
 				{
 					"key": "-KYeFKED3KeFyTMyexzO",
-					"imgurImageId": "qxyjSYn",
+					"imageId": "qxyjSYn",
 					"blueprintStringSha": "35fc77750396ae15260d493c326ad3659df5a8739b96b99a601206e252d8d614",
 					"createdById": "TibF9NM146bGKWGL84rNwqFqYP12",
 					"createdOn": 1481398899724,
@@ -4213,11 +4213,11 @@
 					"thumbnailData": "thumbnail-124",
 					"fileName": null
 				},
-				"imgurImage":
+				"image":
 				{
-					"imgurId": "qxyjSYn",
-					"imgurType": "image/jpeg",
-					"deleteHash": "deletehash-122",
+					"id": "qxyjSYn",
+					"contentType": "image/jpeg",
+					"imgurDeleteHash": "deletehash-122",
 					"height": 648,
 					"width": 1152
 				}
@@ -4267,7 +4267,7 @@
 				"blueprint":
 				{
 					"key": "-KYg0a1ct0diAZvOLlRZ",
-					"imgurImageId": "9STrBDa",
+					"imageId": "9STrBDa",
 					"blueprintStringSha": "16557ebc3d00993a9a1bb05b8b029bd2c0541b9218454583bc927b26f964174c",
 					"createdById": "RywQ5CvOsCVpBiNRQy658uqSBZ03",
 					"createdOn": 1481428590878,
@@ -4306,11 +4306,11 @@
 					"thumbnailData": "thumbnail-127",
 					"fileName": null
 				},
-				"imgurImage":
+				"image":
 				{
-					"imgurId": "9STrBDa",
-					"imgurType": "image/png",
-					"deleteHash": "deletehash-125",
+					"id": "9STrBDa",
+					"contentType": "image/png",
+					"imgurDeleteHash": "deletehash-125",
 					"height": 521,
 					"width": 789
 				}
@@ -4362,7 +4362,7 @@
 				"blueprint":
 				{
 					"key": "-KiB4nCJdiITv4cGitKV",
-					"imgurImageId": "2wCthpU",
+					"imageId": "2wCthpU",
 					"blueprintStringSha": "691854ff7fab04e34b3f80961318aad218edfc5110e58ce52d6561445d3ec056",
 					"createdById": "4Lz9P9lC10f4GthUqhwqFAWBSqL2",
 					"createdOn": 1492703982612,
@@ -4401,11 +4401,11 @@
 					"thumbnailData": "thumbnail-130",
 					"fileName": "How 28 unique items can get to assemblers.PNG"
 				},
-				"imgurImage":
+				"image":
 				{
-					"imgurId": "2wCthpU",
-					"imgurType": "image/jpeg",
-					"deleteHash": "deletehash-128",
+					"id": "2wCthpU",
+					"contentType": "image/jpeg",
+					"imgurDeleteHash": "deletehash-128",
 					"height": 529,
 					"width": 937
 				}
@@ -4457,7 +4457,7 @@
 				"blueprint":
 				{
 					"key": "-KjwdrKptNwzdd8xD9Do",
-					"imgurImageId": "z0zpqy6",
+					"imageId": "z0zpqy6",
 					"blueprintStringSha": "f2458fbe66c1c3bce610a0eb10c537390f1e23b50d097e7629869dd8bbac9c8c",
 					"createdById": "hVzxl1CqhiULpytw3DfUbiTjIsZ2",
 					"createdOn": 1494592484782,
@@ -4496,11 +4496,11 @@
 					"thumbnailData": "thumbnail-133",
 					"fileName": "Red and Green.PNG"
 				},
-				"imgurImage":
+				"image":
 				{
-					"imgurId": "z0zpqy6",
-					"imgurType": "image/jpeg",
-					"deleteHash": "deletehash-131",
+					"id": "z0zpqy6",
+					"contentType": "image/jpeg",
+					"imgurDeleteHash": "deletehash-131",
 					"height": 522,
 					"width": 1323
 				}
@@ -4552,7 +4552,7 @@
 				"blueprint":
 				{
 					"key": "-KkUizQORtT_TvkCf-Tn",
-					"imgurImageId": "FoCs53M",
+					"imageId": "FoCs53M",
 					"blueprintStringSha": "60740b0b7e5aa2b544cf0d12569340390d45038e043a70715a8a3212b7b5546c",
 					"createdById": "Van39hhfMBewyp3OnNyYmLCzKGx2",
 					"createdOn": 1495181031240,
@@ -4591,11 +4591,11 @@
 					"thumbnailData": "thumbnail-136",
 					"fileName": "Screenshot 2017-05-19 00.33.40.png"
 				},
-				"imgurImage":
+				"image":
 				{
-					"imgurId": "FoCs53M",
-					"imgurType": "image/png",
-					"deleteHash": "deletehash-134",
+					"id": "FoCs53M",
+					"contentType": "image/png",
+					"imgurDeleteHash": "deletehash-134",
 					"height": 1468,
 					"width": 574
 				}
@@ -4643,7 +4643,7 @@
 				"blueprint":
 				{
 					"key": "-Oqp8SMdTX3Qyx7nVMCH",
-					"imgurImageId": "T1rqu9g",
+					"imageId": "T1rqu9g",
 					"blueprintStringSha": "eae979b62b1714a4b4a2670775d9cd92a2c23d9722bbc45708d2eeaad64cdaf3",
 					"createdById": "moWxiudCgHYDfSqgVXvgjjmjlQb2",
 					"createdOn": 1776860649062,
@@ -4672,11 +4672,11 @@
 					"thumbnailData": null,
 					"fileName": null
 				},
-				"imgurImage":
+				"image":
 				{
-					"imgurId": "T1rqu9g",
-					"imgurType": "image/png",
-					"deleteHash": null,
+					"id": "T1rqu9g",
+					"contentType": "image/png",
+					"imgurDeleteHash": null,
 					"height": 0,
 					"width": 0
 				}
@@ -4722,7 +4722,7 @@
 				"blueprint":
 				{
 					"key": "-OrOZP9Lp1zs_pHjrnDk",
-					"imgurImageId": "eSt6Yvq",
+					"imageId": "eSt6Yvq",
 					"blueprintStringSha": "a2e6906274a8be4dcb09e6840f9e881c0d8e527dc1c3c19dfe3f206d9f207043",
 					"createdById": "moWxiudCgHYDfSqgVXvgjjmjlQb2",
 					"createdOn": 1777471693571,
@@ -4751,11 +4751,11 @@
 					"thumbnailData": null,
 					"fileName": null
 				},
-				"imgurImage":
+				"image":
 				{
-					"imgurId": "eSt6Yvq",
-					"imgurType": "image/png",
-					"deleteHash": null,
+					"id": "eSt6Yvq",
+					"contentType": "image/png",
+					"imgurDeleteHash": null,
 					"height": 0,
 					"width": 0
 				}
@@ -4797,7 +4797,7 @@
 				"blueprint":
 				{
 					"key": "-OrO_E0qVkbK9YYwTqlm",
-					"imgurImageId": "kRua41d",
+					"imageId": "kRua41d",
 					"blueprintStringSha": "8a7646e310d33d046b80219b2735691667c006cc23b514f8664fe2bffb4b5955",
 					"createdById": "moWxiudCgHYDfSqgVXvgjjmjlQb2",
 					"createdOn": 1777471909953,
@@ -4826,11 +4826,11 @@
 					"thumbnailData": null,
 					"fileName": null
 				},
-				"imgurImage":
+				"image":
 				{
-					"imgurId": "kRua41d",
-					"imgurType": "image/png",
-					"deleteHash": null,
+					"id": "kRua41d",
+					"contentType": "image/png",
+					"imgurDeleteHash": null,
 					"height": 0,
 					"width": 0
 				}
@@ -4880,7 +4880,7 @@
 				"blueprint":
 				{
 					"key": "-LUE6sBa3rq0E6m_za2E",
-					"imgurImageId": "QjvBBiA",
+					"imageId": "QjvBBiA",
 					"blueprintStringSha": "d80acf6eacc5e5e2a74d83471a8842fba9706483048e11df8e1ab9eb02a64b9b",
 					"createdById": "OcBvLHMi5QRbuSul7nFtRgG5uZG2",
 					"createdOn": 1545368208379,
@@ -4919,11 +4919,11 @@
 					"thumbnailData": "thumbnail-140",
 					"fileName": "4x4 opposite.jpg"
 				},
-				"imgurImage":
+				"image":
 				{
-					"imgurId": "QjvBBiA",
-					"imgurType": "image/jpeg",
-					"deleteHash": "deletehash-138",
+					"id": "QjvBBiA",
+					"contentType": "image/jpeg",
+					"imgurDeleteHash": "deletehash-138",
 					"height": 315,
 					"width": 603
 				}
@@ -4969,7 +4969,7 @@
 				"blueprint":
 				{
 					"key": "-ONGvhkf3DFRMSBWa8ZX",
-					"imgurImageId": "SOFJmk7",
+					"imageId": "SOFJmk7",
 					"blueprintStringSha": "dfa1ca50bf17847b9fc4e72a3f30ecdf1b33d2f32439d20b65877c4831cd2c7b",
 					"createdById": "ZX3BnUpyHiZYwinIfdQzMjNqqlm1",
 					"createdOn": 1744057588941,
@@ -5018,11 +5018,11 @@
 					"thumbnailData": null,
 					"fileName": null
 				},
-				"imgurImage":
+				"image":
 				{
-					"imgurId": "SOFJmk7",
-					"imgurType": "image/png",
-					"deleteHash": null,
+					"id": "SOFJmk7",
+					"contentType": "image/png",
+					"imgurDeleteHash": null,
 					"height": 0,
 					"width": 0
 				}
@@ -5031,7 +5031,7 @@
 	],
 	"duplicateImages": [
 		{
-			"imgurId": "Sk9yqFo",
+			"id": "Sk9yqFo",
 			"blueprints": [
 				{
 					"key": "-LNGABxx2TDponZQR8XM",
@@ -5099,15 +5099,15 @@
 			],
 			"expected":
 			{
-				"imgurId": "Sk9yqFo",
-				"imgurType": "image/jpeg",
-				"deleteHash": "deletehash-142",
+				"id": "Sk9yqFo",
+				"contentType": "image/jpeg",
+				"imgurDeleteHash": "deletehash-142",
 				"height": 663,
 				"width": 901
 			}
 		},
 		{
-			"imgurId": "soy1Qbu",
+			"id": "soy1Qbu",
 			"blueprints": [
 				{
 					"key": "-LZkpmA9vVBX6DzfvMvK",
@@ -5183,15 +5183,15 @@
 			],
 			"expected":
 			{
-				"imgurId": "soy1Qbu",
-				"imgurType": "image/png",
-				"deleteHash": "deletehash-146",
+				"id": "soy1Qbu",
+				"contentType": "image/png",
+				"imgurDeleteHash": "deletehash-146",
 				"height": 324,
 				"width": 456
 			}
 		},
 		{
-			"imgurId": "nYC1fyD",
+			"id": "nYC1fyD",
 			"blueprints": [
 				{
 					"key": "-MzGw76nJFxTEUNJaERC",
@@ -5258,9 +5258,9 @@
 			],
 			"expected":
 			{
-				"imgurId": "nYC1fyD",
-				"imgurType": "image/jpeg",
-				"deleteHash": "deletehash-150",
+				"id": "nYC1fyD",
+				"contentType": "image/jpeg",
+				"imgurDeleteHash": "deletehash-150",
 				"height": 580,
 				"width": 1707
 			}

@@ -16,7 +16,7 @@ import
 	commentVersion,
 	firebaseUser,
 	firebaseUserVersion,
-	imgurImage,
+	image,
 	tag,
 	userEntitlement,
 } from "./schema.ts";
@@ -27,7 +27,7 @@ export {blueprints, votes} from "./voteSummary.ts";
 export const blueprintVersions = temporalTable(blueprintVersion, ["key"]);
 export const blueprintTags = temporalTable(blueprintTag, ["blueprintKey", "tagCategory", "tagName"]);
 export const blueprintPrivateDatas = temporalTable(blueprintPrivateData, ["key"]);
-export const imgurImages = temporalTable(imgurImage, ["imgurId"]);
+export const images = temporalTable(image, ["id"]);
 export const tags = temporalTable(tag, ["category", "name"]);
 export const blueprintCollectionEntries = temporalTable(blueprintCollectionEntry, ["userId", "blueprintKey"]);
 export const userEntitlements = temporalTable(userEntitlement, ["userId", "userRole"]);

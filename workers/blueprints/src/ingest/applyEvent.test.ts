@@ -14,7 +14,7 @@ import
 	comments,
 	firebaseUsers,
 	firebaseUserVersions,
-	imgurImages,
+	images,
 	tags,
 	userEntitlements,
 	votes,
@@ -36,7 +36,7 @@ const fixture = fixtures.blueprints[0] as unknown as
 		blueprint: Record<string, unknown>;
 		blueprintTags: Record<string, unknown>[];
 		blueprintPrivateData: Record<string, unknown>;
-		imgurImage: Record<string, unknown>;
+		image: Record<string, unknown>;
 	};
 };
 const key = fixture.key;
@@ -140,13 +140,20 @@ describe("blueprint events", () =>
 			withoutSystem(
 				await findCurrent(
 					db,
-					imgurImages,
+					images,
 					{
-						imgurId: "Kq7amGs",
+						id: "Kq7amGs",
 					},
 				),
 			),
-		).toEqual(fixture.expected.imgurImage);
+		).toEqual(
+			{
+				...fixture.expected.image,
+				uploadedById: null,
+				byteSize: null,
+				sha256: null,
+			},
+		);
 		expect(await currentTags()).toEqual(["general/tileable", "mods/vanilla", "version/0,15", "version/2,0"]);
 		expect(
 			(
@@ -467,13 +474,50 @@ describe("blueprint events", () =>
 			(
 				await history(
 					db,
-					imgurImages,
+					images,
 					{
-						imgurId: fixture.blueprint.image!.id,
+						id: fixture.blueprint.image!.id,
 					},
 				)
-			).map((row) => [row.deleteHash, row.systemFrom, row.systemTo]),
+			).map((row) => [row.imgurDeleteHash, row.systemFrom, row.systemTo]),
 		).toEqual([["newer", t2, SYSTEM_TO_SENTINEL]]);
+	});
+
+	it("keep what the image Worker recorded about an image when a later save changes its other details", async () =>
+	{
+		await saveBlueprint(t1);
+		const imageId = fixture.blueprint.image!.id;
+		const imageSha = "ab".repeat(32);
+		// As the image Worker does when it stores the bytes.
+		await env.DB.prepare("UPDATE image SET uploaded_by_id = ?, byte_size = ?, sha256 = ? WHERE id = ?")
+			.bind(author, 1234, imageSha, imageId)
+			.run();
+
+		await saveBlueprint(
+			t2,
+			{
+				image:
+				{
+					...fixture.blueprint.image!,
+					deletehash: "hash",
+				},
+			},
+		);
+
+		expect(
+			(
+				await history(
+					db,
+					images,
+					{
+						id: imageId,
+					},
+				)
+			).map((row) => [row.imgurDeleteHash, row.uploadedById, row.byteSize, row.sha256, row.systemTo]),
+		).toEqual([
+			[null, author, 1234, imageSha, t2],
+			["hash", author, 1234, imageSha, SYSTEM_TO_SENTINEL],
+		]);
 	});
 
 	it("phase out the composite and its cached vote count when the blueprint is deleted", async () =>
