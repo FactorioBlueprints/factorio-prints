@@ -7,8 +7,14 @@ import {useEnrichedPaginatedBlueprintSummaries} from "./useEnrichedPaginatedBlue
 import {useRawPaginatedBlueprintSummaries} from "./useRawPaginatedBlueprintSummaries";
 
 // TODO 2025-05-21 we should not mock ./useRawPaginatedBlueprintSummaries or other higher level methods. We shoudl only mock the smallest scopes that perform network traffic, specifically the methods in firebase.ts.
-vi.mock("./useRawPaginatedBlueprintSummaries");
-vi.mock("../utils/enrichPaginatedBlueprintSummaries");
+vi.mock("./useRawPaginatedBlueprintSummaries", () => (
+{
+	useRawPaginatedBlueprintSummaries: vi.fn(),
+}));
+vi.mock("../utils/enrichPaginatedBlueprintSummaries", () => (
+{
+	enrichPaginatedBlueprintSummaries: vi.fn(),
+}));
 
 const fakeRawPaginatedData =
 {

@@ -1,10 +1,11 @@
 import {QueryClient, QueryClientProvider} from "@tanstack/react-query";
-import {renderHook, waitFor} from "@testing-library/react";
+import {renderHook} from "@testing-library/react";
 import {update as dbUpdate, ref} from "firebase/database";
 import {getFirebaseDatabase} from "../utils/firebaseDatabase";
 import type React from "react";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vite-plus/test";
 import {useToggleFavoriteMutation} from "./useToggleFavoriteMutation";
+import {waitFor} from "./waitForHook";
 
 // Mock Firebase
 vi.mock("firebase/database", () => (

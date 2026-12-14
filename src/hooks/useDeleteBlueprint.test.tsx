@@ -1,10 +1,11 @@
 import {QueryClient, QueryClientProvider} from "@tanstack/react-query";
 import {useNavigate} from "@tanstack/react-router";
-import {renderHook, waitFor} from "@testing-library/react";
+import {renderHook} from "@testing-library/react";
 import {update as dbUpdate, ref} from "firebase/database";
 import type React from "react";
 import {beforeEach, describe, expect, it, vi} from "vite-plus/test";
 import {useDeleteBlueprint} from "./useUpdateBlueprint";
+import {waitFor} from "./waitForHook";
 
 // Mock Firebase
 vi.mock("firebase/database", () => (

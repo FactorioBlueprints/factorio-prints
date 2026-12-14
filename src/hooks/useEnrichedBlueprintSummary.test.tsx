@@ -7,8 +7,14 @@ import {useEnrichedBlueprintSummary} from "./useEnrichedBlueprintSummary";
 import {useRawBlueprintSummary} from "./useRawBlueprintSummary";
 
 // Mock dependencies
-vi.mock("./useRawBlueprintSummary");
-vi.mock("../utils/enrichBlueprintSummary");
+vi.mock("./useRawBlueprintSummary", () => (
+{
+	useRawBlueprintSummary: vi.fn(),
+}));
+vi.mock("../utils/enrichBlueprintSummary", () => (
+{
+	enrichBlueprintSummary: vi.fn(),
+}));
 
 // Helper function to create a partial UseQueryResult with defaults
 const _createMockQueryResult = <T,>(overrides: Partial<UseQueryResult<T, Error>>): UseQueryResult<T, Error> =>
