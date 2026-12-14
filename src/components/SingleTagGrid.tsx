@@ -70,7 +70,7 @@ const SingleTagGrid: React.FC = () =>
 				message={`There was a problem loading blueprints for tag: ${formattedTag}. Please try again later.`}
 			/>
 
-			<EmptyResults isEmpty={isEmpty} filteredTags={[]}>
+			<EmptyResults isEmpty={isEmpty}>
 				<p>No blueprints found with the tag "{formattedTag}".</p>
 				<p>
 					<small>

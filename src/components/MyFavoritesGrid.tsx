@@ -184,7 +184,7 @@ const MyFavoritesGrid: React.FC = () =>
 
 			<ErrorDisplay error={error} message="There was a problem loading your favorites. Please try again later." />
 
-			<EmptyResults isEmpty={isEmpty} filteredTags={filteredTags}>
+			<EmptyResults isEmpty={isEmpty} hasTagFilters={filteredTags.length > 0}>
 				<p>
 					You haven't favorited any blueprints yet. Browse blueprints and click the heart icon to add them to
 					your favorites.
