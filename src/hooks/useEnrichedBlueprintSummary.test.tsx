@@ -1,163 +1,122 @@
-import {QueryClient, QueryClientProvider, type UseQueryResult} from "@tanstack/react-query";
+import type {UseQueryResult} from "@tanstack/react-query";
 import {renderHook} from "@testing-library/react";
-import type React from "react";
-import {afterEach, beforeEach, describe, expect, it, vi} from "vite-plus/test";
-import {enrichBlueprintSummary} from "../utils/enrichBlueprintSummary";
-import {useEnrichedBlueprintSummary} from "./useEnrichedBlueprintSummary";
+import {describe, expect, it, vi} from "vite-plus/test";
+import type {RawBlueprintSummary} from "../schemas";
+import {enrichBlueprintSummaryQueryData, useEnrichedBlueprintSummary} from "./useEnrichedBlueprintSummary";
 import {useRawBlueprintSummary} from "./useRawBlueprintSummary";
 
-// Mock dependencies
-vi.mock("./useRawBlueprintSummary");
-vi.mock("../utils/enrichBlueprintSummary");
-
-// Helper function to create a partial UseQueryResult with defaults
-const _createMockQueryResult = <T,>(overrides: Partial<UseQueryResult<T, Error>>): UseQueryResult<T, Error> =>
-	(
-	{
-		data: undefined,
-		error: null,
-		isError: false,
-		isLoading: false,
-		isSuccess: false,
-		isPending: false,
-		status: "pending",
-		fetchStatus: "idle",
-		isFetching: false,
-		isStale: false,
-		isRefetching: false,
-		isLoadingError: false,
-		isRefetchError: false,
-		refetch: vi.fn(),
-		...overrides,
-	}) as UseQueryResult<T, Error>;
-
-const createWrapper = () =>
+// Only the hook test uses this mock. The factory keeps the real hook and its Firebase imports from loading.
+vi.mock("./useRawBlueprintSummary", () => (
 {
-	const queryClient = new QueryClient(
-		{
-			defaultOptions:
-			{
-				queries:
-				{
-					retry: false,
-				},
-			},
-		},
-	);
-	return ({children}: {children: React.ReactNode}) => (
-		<QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-	);
+	useRawBlueprintSummary: vi.fn(),
+}));
+
+const rawBlueprintSummary: RawBlueprintSummary =
+{
+	title: "Test Blueprint",
+	imgurId: "img123",
+	imgurType: "image/png",
+	numberOfFavorites: 5,
+	lastUpdatedDate: 1625097600000,
 };
+
+describe("enrichBlueprintSummaryQueryData", () =>
+{
+	it("enriches the raw blueprint summary", () =>
+	{
+		expect(enrichBlueprintSummaryQueryData(rawBlueprintSummary, "test-blueprint-123")).toStrictEqual(
+			{
+				title: "Test Blueprint",
+				imgurId: "img123",
+				imgurType: "image/png",
+				numberOfFavorites: 5,
+				lastUpdatedDate: 1625097600000,
+				key: "test-blueprint-123",
+				thumbnail: "http://localhost:8787/i/img123/thumbnail.png",
+			},
+		);
+	});
+
+	it("returns null when there is no raw data", () =>
+	{
+		expect(enrichBlueprintSummaryQueryData(null, "test-blueprint-123")).toBeNull();
+		expect(enrichBlueprintSummaryQueryData(undefined, "test-blueprint-123")).toBeNull();
+	});
+});
 
 describe("useEnrichedBlueprintSummary", () =>
 {
-	const mockBlueprintId = "test-blueprint-123";
-	const mockRawSummary =
+	it("returns the raw query with its data enriched, recomputing it only when the data or the blueprint ID changes", () =>
 	{
-		title: "Test Blueprint",
-		imgurId: "img123",
-		imgurType: "image/png",
-		numberOfFavorites: 5,
-		lastUpdatedDate: 1625097600000,
-	};
-	const mockEnrichedSummary =
-	{
-		...mockRawSummary,
-		key: mockBlueprintId,
-		thumbnail: "https://i.imgur.com/img123b.png",
-	};
-
-	beforeEach(() =>
-	{
-		// Set up mock implementations
+		const refetch = vi.fn();
 		vi.mocked(useRawBlueprintSummary).mockReturnValue(
 			{
-				data: mockRawSummary,
+				data: rawBlueprintSummary,
 				isLoading: false,
 				isSuccess: true,
 				error: null,
-			} as any,
+				refetch,
+				fetchStatus: "idle",
+			} as unknown as UseQueryResult<RawBlueprintSummary | null, Error>,
 		);
-		vi.mocked(enrichBlueprintSummary).mockReturnValue(mockEnrichedSummary);
-	});
 
-	afterEach(() =>
-	{
-		vi.resetAllMocks();
-	});
-
-	it("should use the useRawBlueprintSummary hook with the correct parameters", () =>
-	{
-		renderHook(
-			() => useEnrichedBlueprintSummary(mockBlueprintId),
+		const {result, rerender} = renderHook(
+			({blueprintId}) => useEnrichedBlueprintSummary(blueprintId),
 			{
-				wrapper: createWrapper(),
+				initialProps:
+				{
+					blueprintId: "test-blueprint-123",
+				},
 			},
 		);
 
-		expect(useRawBlueprintSummary).toHaveBeenCalledWith(mockBlueprintId);
-	});
-
-	it("should enrich the raw blueprint summary data", () =>
-	{
-		const {result} = renderHook(
-			() => useEnrichedBlueprintSummary(mockBlueprintId),
+		expect(useRawBlueprintSummary).toHaveBeenCalledWith("test-blueprint-123");
+		expect(result.current).toStrictEqual(
 			{
-				wrapper: createWrapper(),
-			},
-		);
-
-		expect(enrichBlueprintSummary).toHaveBeenCalledWith(mockRawSummary, mockBlueprintId);
-		expect(result.current.data).toEqual(mockEnrichedSummary);
-	});
-
-	it("should return null data if raw data is null", () =>
-	{
-		vi.mocked(useRawBlueprintSummary).mockReturnValue(
-			{
-				data: null,
+				data:
+				{
+					title: "Test Blueprint",
+					imgurId: "img123",
+					imgurType: "image/png",
+					numberOfFavorites: 5,
+					lastUpdatedDate: 1625097600000,
+					key: "test-blueprint-123",
+					thumbnail: "http://localhost:8787/i/img123/thumbnail.png",
+				},
 				isLoading: false,
-				isSuccess: false,
+				isSuccess: true,
 				error: null,
-			} as any,
-		);
-
-		const {result} = renderHook(
-			() => useEnrichedBlueprintSummary(mockBlueprintId),
-			{
-				wrapper: createWrapper(),
+				refetch,
+				fetchStatus: "idle",
 			},
 		);
 
-		expect(enrichBlueprintSummary).not.toHaveBeenCalled();
-		expect(result.current.data).toBeNull();
-	});
-
-	it("should preserve other query properties from useRawBlueprintSummary", () =>
-	{
-		const mockQueryResult =
-		{
-			data: mockRawSummary,
-			isLoading: false,
-			isSuccess: true,
-			error: null,
-			refetch: vi.fn(),
-			fetchStatus: "idle",
-		} as any;
-
-		vi.mocked(useRawBlueprintSummary).mockReturnValue(mockQueryResult);
-
-		const {result} = renderHook(
-			() => useEnrichedBlueprintSummary(mockBlueprintId),
+		const firstData = result.current.data;
+		rerender(
 			{
-				wrapper: createWrapper(),
+				blueprintId: "test-blueprint-123",
 			},
 		);
 
-		expect(result.current.isLoading).toBe(false);
-		expect(result.current.isSuccess).toBe(true);
-		expect(result.current.error).toBeNull();
-		expect(result.current.refetch).toBe(mockQueryResult.refetch);
-		expect(result.current.fetchStatus).toBe("idle");
+		expect(result.current.data).toBe(firstData);
+
+		rerender(
+			{
+				blueprintId: "test-blueprint-456",
+			},
+		);
+
+		expect(useRawBlueprintSummary).toHaveBeenLastCalledWith("test-blueprint-456");
+		expect(result.current.data).toStrictEqual(
+			{
+				title: "Test Blueprint",
+				imgurId: "img123",
+				imgurType: "image/png",
+				numberOfFavorites: 5,
+				lastUpdatedDate: 1625097600000,
+				key: "test-blueprint-456",
+				thumbnail: "http://localhost:8787/i/img123/thumbnail.png",
+			},
+		);
 	});
 });

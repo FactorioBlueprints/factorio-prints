@@ -1,16 +1,20 @@
-import {QueryClient, QueryClientProvider} from "@tanstack/react-query";
 import {renderHook} from "@testing-library/react";
-import type React from "react";
-import {beforeEach, describe, expect, it, vi} from "vite-plus/test";
-import {enrichPaginatedBlueprintSummaries} from "../utils/enrichPaginatedBlueprintSummaries";
-import {useEnrichedPaginatedBlueprintSummaries} from "./useEnrichedPaginatedBlueprintSummaries";
+import {describe, expect, it, vi} from "vite-plus/test";
+import
+{
+	enrichPaginatedBlueprintSummariesQueryData,
+	useEnrichedPaginatedBlueprintSummaries,
+} from "./useEnrichedPaginatedBlueprintSummaries";
 import {useRawPaginatedBlueprintSummaries} from "./useRawPaginatedBlueprintSummaries";
 
 // TODO 2025-05-21 we should not mock ./useRawPaginatedBlueprintSummaries or other higher level methods. We shoudl only mock the smallest scopes that perform network traffic, specifically the methods in firebase.ts.
-vi.mock("./useRawPaginatedBlueprintSummaries");
-vi.mock("../utils/enrichPaginatedBlueprintSummaries");
+// Only the hook test uses this mock. The factory keeps the real hook and its Firebase imports from loading.
+vi.mock("./useRawPaginatedBlueprintSummaries", () => (
+{
+	useRawPaginatedBlueprintSummaries: vi.fn(),
+}));
 
-const fakeRawPaginatedData =
+const rawPaginatedData =
 {
 	pages: [
 		{
@@ -41,7 +45,7 @@ const fakeRawPaginatedData =
 	pageParams: [null],
 };
 
-const fakeEnrichedPaginatedData =
+const enrichedPaginatedData =
 {
 	pages: [
 		{
@@ -53,7 +57,7 @@ const fakeEnrichedPaginatedData =
 					numberOfFavorites: 10,
 					lastUpdatedDate: 1000,
 					key: "blueprint1",
-					thumbnail: "thumbnail1",
+					thumbnail: "http://localhost:8787/i/img1/thumbnail.png",
 				},
 				{
 					title: "Test Blueprint 2",
@@ -62,7 +66,7 @@ const fakeEnrichedPaginatedData =
 					numberOfFavorites: 20,
 					lastUpdatedDate: 2000,
 					key: "blueprint2",
-					thumbnail: "thumbnail2",
+					thumbnail: "http://localhost:8787/i/img2/thumbnail.jpeg",
 				},
 			],
 			hasMore: true,
@@ -73,100 +77,65 @@ const fakeEnrichedPaginatedData =
 	pageParams: [null],
 };
 
+describe("enrichPaginatedBlueprintSummariesQueryData", () =>
+{
+	it("enriches the summaries of every page", () =>
+	{
+		expect(enrichPaginatedBlueprintSummariesQueryData(rawPaginatedData)).toStrictEqual(enrichedPaginatedData);
+	});
+
+	it("returns null when there is no raw data", () =>
+	{
+		expect(enrichPaginatedBlueprintSummariesQueryData(null)).toBeNull();
+		expect(enrichPaginatedBlueprintSummariesQueryData(undefined)).toBeNull();
+	});
+});
+
 describe("useEnrichedPaginatedBlueprintSummaries", () =>
 {
-	let queryClient: QueryClient;
-
-	beforeEach(() =>
+	it("returns the raw query with its data enriched, recomputing it only when the data changes", () =>
 	{
-		queryClient = new QueryClient(
-			{
-				defaultOptions:
-				{
-					queries:
-					{
-						retry: false,
-					},
-				},
-			},
-		);
+		const fetchNextPage = vi.fn();
+		const rawQuery =
+		{
+			data: rawPaginatedData,
+			isLoading: false,
+			isFetchingNextPage: false,
+			hasNextPage: true,
+			fetchNextPage,
+		} as unknown as ReturnType<typeof useRawPaginatedBlueprintSummaries>;
+		vi.mocked(useRawPaginatedBlueprintSummaries).mockReturnValue(rawQuery);
 
-		vi.clearAllMocks();
+		const {result, rerender} = renderHook(() => useEnrichedPaginatedBlueprintSummaries());
 
-		// TODO 2025-05-21 we should not mock ./useRawPaginatedBlueprintSummaries or other higher level methods. We shoudl only mock the smallest scopes that perform network traffic, specifically the methods in firebase.ts.
-		vi.mocked(useRawPaginatedBlueprintSummaries).mockReturnValue(
+		expect(useRawPaginatedBlueprintSummaries).toHaveBeenCalledWith(60, "lastUpdatedDate");
+		expect(result.current).toStrictEqual(
 			{
-				data: fakeRawPaginatedData,
+				data: enrichedPaginatedData,
 				isLoading: false,
 				isFetchingNextPage: false,
 				hasNextPage: true,
-				fetchNextPage: vi.fn(),
-			} as any,
-		);
-
-		// TODO 2025-05-21 we should not mock ./useRawPaginatedBlueprintSummaries or other higher level methods. We shoudl only mock the smallest scopes that perform network traffic, specifically the methods in firebase.ts.
-		vi.mocked(enrichPaginatedBlueprintSummaries).mockReturnValue(fakeEnrichedPaginatedData);
-	});
-
-	const wrapper = ({children}: {children: React.ReactNode}) => (
-		<QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-	);
-
-	it("should return enriched paginated blueprint summaries", async () =>
-	{
-		const {result} = renderHook(
-			() => useEnrichedPaginatedBlueprintSummaries(),
-			{
-				wrapper,
+				fetchNextPage,
 			},
 		);
 
-		expect(useRawPaginatedBlueprintSummaries).toHaveBeenCalledWith(60, "lastUpdatedDate");
+		const firstData = result.current.data;
+		rerender();
 
-		expect(enrichPaginatedBlueprintSummaries).toHaveBeenCalledWith(fakeRawPaginatedData);
+		expect(result.current.data).toBe(firstData);
 
-		expect(result.current.data).toEqual(fakeEnrichedPaginatedData);
-
-		expect(result.current.isLoading).toBe(false);
-		expect(result.current.isFetchingNextPage).toBe(false);
-		expect(result.current.hasNextPage).toBe(true);
-		expect(result.current.fetchNextPage).toBeDefined();
-	});
-
-	it("should pass custom parameters to the raw hook", async () =>
-	{
-		renderHook(
-			() => useEnrichedPaginatedBlueprintSummaries(30, "numberOfFavorites"),
-			{
-				wrapper,
-			},
-		);
-
-		expect(useRawPaginatedBlueprintSummaries).toHaveBeenCalledWith(30, "numberOfFavorites");
-	});
-
-	it("should handle null raw data", async () =>
-	{
-		// TODO 2025-05-21 we should not mock ./useRawPaginatedBlueprintSummaries or other higher level methods. We shoudl only mock the smallest scopes that perform network traffic, specifically the methods in firebase.ts.
 		vi.mocked(useRawPaginatedBlueprintSummaries).mockReturnValue(
 			{
-				data: null,
-				isLoading: true,
-				isFetchingNextPage: false,
-				hasNextPage: false,
-				fetchNextPage: vi.fn(),
-			} as any,
+				...rawQuery,
+				data: undefined,
+			} as unknown as ReturnType<typeof useRawPaginatedBlueprintSummaries>,
 		);
-
-		const {result} = renderHook(
-			() => useEnrichedPaginatedBlueprintSummaries(),
-			{
-				wrapper,
-			},
-		);
+		rerender();
 
 		expect(result.current.data).toBeNull();
 
-		expect(enrichPaginatedBlueprintSummaries).not.toHaveBeenCalled();
+		renderHook(() => useEnrichedPaginatedBlueprintSummaries(30, "numberOfFavorites"));
+
+		expect(useRawPaginatedBlueprintSummaries).toHaveBeenLastCalledWith(30, "numberOfFavorites");
 	});
 });

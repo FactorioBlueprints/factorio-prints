@@ -1,214 +1,166 @@
-import {QueryClient, QueryClientProvider} from "@tanstack/react-query";
+import type {UseQueryResult} from "@tanstack/react-query";
 import {renderHook} from "@testing-library/react";
-import type React from "react";
-import {afterEach, beforeEach, describe, expect, it, vi} from "vite-plus/test";
-import {enrichBlueprintSummary} from "../utils/enrichBlueprintSummary";
-import useEnrichedBlueprintSummaries from "./useEnrichedBlueprintSummaries";
+import {describe, expect, it, vi} from "vite-plus/test";
+import type {EnrichedBlueprintSummary, RawBlueprintSummary} from "../schemas";
+import useEnrichedBlueprintSummaries, {enrichBlueprintSummaryQueries} from "./useEnrichedBlueprintSummaries";
 import useRawBlueprintSummaries from "./useRawBlueprintSummaries";
 
-// Mock dependencies
-vi.mock("./useRawBlueprintSummaries");
-vi.mock("../utils/enrichBlueprintSummary");
-
-const createWrapper = () =>
+// Only the hook test uses this mock. The factory keeps the real hook and its Firebase imports from loading.
+vi.mock("./useRawBlueprintSummaries", () => (
 {
-	const queryClient = new QueryClient(
-		{
-			defaultOptions:
-			{
-				queries:
-				{
-					retry: false,
-				},
-			},
-		},
-	);
-	return ({children}: {children: React.ReactNode}) => (
-		<QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-	);
+	default: vi.fn(),
+}));
+
+type RawBlueprintSummaryQuery = UseQueryResult<RawBlueprintSummary | null, Error>;
+
+const rawBlueprintSummaryQuery = (result: Partial<RawBlueprintSummaryQuery>) => result as RawBlueprintSummaryQuery;
+
+const rawBlueprintSummary1: RawBlueprintSummary =
+{
+	title: "Blueprint 1",
+	imgurId: "img1",
+	imgurType: "image/png",
+	numberOfFavorites: 5,
 };
+
+const rawBlueprintSummary2: RawBlueprintSummary =
+{
+	title: "Blueprint 2",
+	imgurId: "img2",
+	imgurType: "image/png",
+	numberOfFavorites: 10,
+};
+
+const enrichedBlueprintSummary1: EnrichedBlueprintSummary =
+{
+	title: "Blueprint 1",
+	imgurId: "img1",
+	imgurType: "image/png",
+	numberOfFavorites: 5,
+	key: "blueprint-1",
+	thumbnail: "http://localhost:8787/i/img1/thumbnail.png",
+};
+
+const enrichedBlueprintSummary2: EnrichedBlueprintSummary =
+{
+	title: "Blueprint 2",
+	imgurId: "img2",
+	imgurType: "image/png",
+	numberOfFavorites: 10,
+	key: "blueprint-2",
+	thumbnail: "http://localhost:8787/i/img2/thumbnail.png",
+};
+
+describe("enrichBlueprintSummaryQueries", () =>
+{
+	it("enriches the summary of every query that succeeded with data, in the order of the queries", () =>
+	{
+		const queriesByKey =
+		{
+			"blueprint-1": rawBlueprintSummaryQuery(
+				{
+					data: rawBlueprintSummary1,
+					isSuccess: true,
+				},
+			),
+			"blueprint-failed": rawBlueprintSummaryQuery(
+				{
+					data: rawBlueprintSummary1,
+					error: new Error("Query failed"),
+					isSuccess: false,
+					isError: true,
+				},
+			),
+			"blueprint-deleted": rawBlueprintSummaryQuery(
+				{
+					data: null,
+					isSuccess: true,
+				},
+			),
+			"blueprint-2": rawBlueprintSummaryQuery(
+				{
+					data: rawBlueprintSummary2,
+					isSuccess: true,
+				},
+			),
+		};
+
+		expect(enrichBlueprintSummaryQueries(queriesByKey)).toStrictEqual([
+			enrichedBlueprintSummary1,
+			enrichedBlueprintSummary2,
+		]);
+	});
+});
 
 describe("useEnrichedBlueprintSummaries", () =>
 {
-	const mockBlueprintsData =
+	it("returns the raw queries and summaries beside the enriched summaries, recomputing them only when the queries change", () =>
 	{
-		"blueprint-1": true,
-		"blueprint-2": true,
-	};
+		const blueprintsData =
+		{
+			"blueprint-1": true,
+			"blueprint-2": true,
+		};
+		const rawResult =
+		{
+			queriesByKey:
+			{
+				"blueprint-1": rawBlueprintSummaryQuery(
+					{
+						data: rawBlueprintSummary1,
+						isSuccess: true,
+					},
+				),
+				"blueprint-2": rawBlueprintSummaryQuery(
+					{
+						data: rawBlueprintSummary2,
+						isSuccess: true,
+					},
+				),
+			},
+			rawBlueprintSummaries: [rawBlueprintSummary1, rawBlueprintSummary2],
+		};
+		vi.mocked(useRawBlueprintSummaries).mockReturnValue(rawResult);
 
-	const mockRawSummaries = [
-		{
-			title: "Blueprint 1",
-			imgurId: "img1",
-			imgurType: "image/png",
-			numberOfFavorites: 5,
-		},
-		{
-			title: "Blueprint 2",
-			imgurId: "img2",
-			imgurType: "image/png",
-			numberOfFavorites: 10,
-		},
-	];
+		const {result, rerender} = renderHook(() => useEnrichedBlueprintSummaries(blueprintsData, true));
 
-	const mockEnrichedSummaries = [
-		{
-			title: "Blueprint 1",
-			imgurId: "img1",
-			imgurType: "image/png",
-			numberOfFavorites: 5,
-			key: "blueprint-1",
-			thumbnail: "https://i.imgur.com/img1b.png",
-		},
-		{
-			title: "Blueprint 2",
-			imgurId: "img2",
-			imgurType: "image/png",
-			numberOfFavorites: 10,
-			key: "blueprint-2",
-			thumbnail: "https://i.imgur.com/img2b.png",
-		},
-	];
-
-	beforeEach(() =>
-	{
-		// Set up mock implementations
-		vi.mocked(useRawBlueprintSummaries).mockReturnValue(
+		expect(useRawBlueprintSummaries).toHaveBeenCalledWith(blueprintsData, true);
+		expect(result.current).toStrictEqual(
 			{
 				queriesByKey:
 				{
 					"blueprint-1":
 					{
-						data: mockRawSummaries[0],
+						data: rawBlueprintSummary1,
 						isSuccess: true,
 					},
 					"blueprint-2":
 					{
-						data: mockRawSummaries[1],
+						data: rawBlueprintSummary2,
 						isSuccess: true,
 					},
 				},
-				rawBlueprintSummaries: mockRawSummaries,
-			} as any,
-		);
-
-		vi.mocked(enrichBlueprintSummary).mockImplementation((rawSummary: any, blueprintId: any) =>
-		{
-			if (blueprintId === "blueprint-1")
-			{
-				return mockEnrichedSummaries[0];
-			}
-			return mockEnrichedSummaries[1];
-		});
-	});
-
-	afterEach(() =>
-	{
-		vi.resetAllMocks();
-	});
-
-	it("should use useRawBlueprintSummaries to get raw data", () =>
-	{
-		renderHook(
-			() => useEnrichedBlueprintSummaries(mockBlueprintsData, true),
-			{
-				wrapper: createWrapper(),
+				blueprintSummaries: [enrichedBlueprintSummary1, enrichedBlueprintSummary2],
+				rawBlueprintSummaries: [rawBlueprintSummary1, rawBlueprintSummary2],
 			},
 		);
 
-		expect(useRawBlueprintSummaries).toHaveBeenCalledWith(mockBlueprintsData, true);
-	});
+		const firstBlueprintSummaries = result.current.blueprintSummaries;
+		rerender();
 
-	it("should call enrichBlueprintSummary for each raw blueprint summary", () =>
-	{
-		const {result} = renderHook(
-			() => useEnrichedBlueprintSummaries(mockBlueprintsData, true),
-			{
-				wrapper: createWrapper(),
-			},
-		);
+		expect(result.current.blueprintSummaries).toBe(firstBlueprintSummaries);
 
-		expect(enrichBlueprintSummary).toHaveBeenCalledTimes(2);
-		expect(enrichBlueprintSummary).toHaveBeenCalledWith(mockRawSummaries[0], "blueprint-1");
-		expect(enrichBlueprintSummary).toHaveBeenCalledWith(mockRawSummaries[1], "blueprint-2");
-
-		expect(result.current.blueprintSummaries).toHaveLength(2);
-		expect(result.current.blueprintSummaries).toContain(mockEnrichedSummaries[0]);
-		expect(result.current.blueprintSummaries).toContain(mockEnrichedSummaries[1]);
-	});
-
-	it("should return queriesByKey from useRawBlueprintSummaries", () =>
-	{
-		const {result} = renderHook(
-			() => useEnrichedBlueprintSummaries(mockBlueprintsData, true),
-			{
-				wrapper: createWrapper(),
-			},
-		);
-
-		expect(result.current.queriesByKey).toEqual(
-			{
-				"blueprint-1":
-				{
-					data: mockRawSummaries[0],
-					isSuccess: true,
-				},
-				"blueprint-2":
-				{
-					data: mockRawSummaries[1],
-					isSuccess: true,
-				},
-			},
-		);
-	});
-
-	it("should return rawBlueprintSummaries from useRawBlueprintSummaries", () =>
-	{
-		const {result} = renderHook(
-			() => useEnrichedBlueprintSummaries(mockBlueprintsData, true),
-			{
-				wrapper: createWrapper(),
-			},
-		);
-
-		expect(result.current.rawBlueprintSummaries).toEqual(mockRawSummaries);
-	});
-
-	it("should handle unsuccessful queries", () =>
-	{
-		// Mock one unsuccessful query
 		vi.mocked(useRawBlueprintSummaries).mockReturnValue(
 			{
 				queriesByKey:
 				{
-					"blueprint-1":
-					{
-						data: mockRawSummaries[0],
-						isSuccess: true,
-					} as any,
-					"blueprint-2":
-					{
-						error: new Error("Query failed"),
-						isSuccess: false,
-						isError: true,
-					} as any,
+					"blueprint-2": rawResult.queriesByKey["blueprint-2"],
 				},
-				rawBlueprintSummaries: [mockRawSummaries[0]],
+				rawBlueprintSummaries: [rawBlueprintSummary2],
 			},
 		);
+		rerender();
 
-		const {result} = renderHook(
-			() => useEnrichedBlueprintSummaries(mockBlueprintsData, true),
-			{
-				wrapper: createWrapper(),
-			},
-		);
-
-		// Should only enrich successful queries
-		expect(enrichBlueprintSummary).toHaveBeenCalledTimes(1);
-		expect(enrichBlueprintSummary).toHaveBeenCalledWith(mockRawSummaries[0], "blueprint-1");
-
-		expect(result.current.blueprintSummaries).toHaveLength(1);
-		expect(result.current.blueprintSummaries).toContain(mockEnrichedSummaries[0]);
+		expect(result.current.blueprintSummaries).toStrictEqual([enrichedBlueprintSummary2]);
 	});
 });
