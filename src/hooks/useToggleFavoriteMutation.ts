@@ -1,7 +1,13 @@
-import {useMutation, useQueryClient} from "@tanstack/react-query";
+import {type InfiniteData, useMutation, useQueryClient} from "@tanstack/react-query";
 import {update as dbUpdate, ref} from "firebase/database";
 import {getFirebaseDatabase} from "../utils/firebaseDatabase";
-import {validateRawBlueprint, validateRawBlueprintSummary, validateRawUserFavorites} from "../schemas";
+import
+{
+	type RawBlueprintSummaryPage,
+	validateRawBlueprint,
+	validateRawBlueprintSummary,
+	validateRawUserFavorites,
+} from "../schemas";
 
 interface ToggleFavoriteMutationParams
 {
@@ -140,10 +146,35 @@ export const useToggleFavoriteMutation = () =>
 					newIsFavorite,
 				);
 
-				// TODO 2025-07-25 Make this more efficient by actually changing the number of favorites inside the cached paginated data
-				queryClient.invalidateQueries(
+				queryClient.setQueriesData<InfiniteData<RawBlueprintSummaryPage>>(
 					{
 						queryKey: ["blueprintSummaries", "orderByField"],
+					},
+					(old) =>
+					{
+						if (!old?.pages.some((page) => Object.hasOwn(page.data, blueprintId))) return old;
+
+						return {
+							...old,
+							pages: old.pages.map((page) =>
+							{
+								const summary = page.data[blueprintId];
+								if (!summary) return page;
+
+								return {
+									...page,
+									data:
+									{
+										...page.data,
+										[blueprintId]:
+										{
+											...summary,
+											numberOfFavorites: newFavoriteCount,
+										},
+									},
+								};
+							}),
+						};
 					},
 				);
 			},
