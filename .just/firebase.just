@@ -36,7 +36,7 @@ firebase-deploy:
         && firebase deploy \
         && git push origin "$DATE_TAG" -f
 
-# Set tags in Firebase database
+# Set tags in Firebase database; browsers keep their cached copy for up to a day
 firebase-set-tags:
     firebase database:set /tags data/tags.json
 

@@ -1,4 +1,4 @@
-import {useQuery} from "@tanstack/react-query";
+import {type UseQueryOptions, useQuery} from "@tanstack/react-query";
 import {useMemo} from "react";
 import {z} from "zod";
 import {fetchTags} from "../api/firebase";
@@ -31,15 +31,18 @@ const buildTagOptions = (tagHierarchy: TagHierarchy): string[] =>
 	return result;
 };
 
+export const tagsQueryOptions: UseQueryOptions<TagHierarchy, Error> =
+{
+	queryKey: ["tags"],
+	queryFn: fetchTags,
+	// Only an admin changes /tags, by running `just firebase-set-tags`.
+	staleTime: 24 * 60 * 60 * 1000,
+	placeholderData: {},
+};
+
 export const useTags = () =>
 {
-	const tagsQuery = useQuery<TagHierarchy>(
-		{
-			queryKey: ["tags"],
-			queryFn: fetchTags,
-			placeholderData: {},
-		},
-	);
+	const tagsQuery = useQuery(tagsQueryOptions);
 
 	const {data} = tagsQuery;
 
