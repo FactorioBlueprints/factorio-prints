@@ -5,19 +5,6 @@ export const QUERY_CACHE_RETENTION_MILLISECONDS = 24 * 24 * 60 * 60 * 1000;
 
 const queryCache = new QueryCache(
 	{
-		onSuccess: (data: any, query) =>
-		{
-			if (query.queryKey[0] === "rawPaginatedBlueprintSummaries" && data?.pages)
-			{
-				data.pages.forEach((page: any) =>
-				{
-					Object.entries(page.data).forEach(([blueprintId, summary]) =>
-					{
-						queryClient.setQueryData(["blueprintSummaries", "blueprintId", blueprintId], summary);
-					});
-				});
-			}
-		},
 		onError: (error: any) =>
 		{
 			// Network errors should be handled at source, skip logging them
