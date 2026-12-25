@@ -101,7 +101,7 @@
 		"vite": "catalog:",
 		"vite-plus": "catalog:",
 		"vitest": "catalog:",
-		"wrangler": "^4.175.0"
+		"wrangler": "^4.176.0"
 	},
 	"packageManager": "pnpm@12.12.1"
 }
