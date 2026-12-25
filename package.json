@@ -93,7 +93,7 @@
 		"@vitejs/plugin-react": "6.3.1",
 		"fake-indexeddb": "6.2.9",
 		"fallow": "3.49.0",
-		"firebase-tools": "^15.40.0",
+		"firebase-tools": "^16.0.1",
 		"jsdom": "31.3.0",
 		"markdownlint-cli2": "0.25.0",
 		"playwright-core": "1.66.1",
