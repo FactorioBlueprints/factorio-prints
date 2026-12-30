@@ -267,8 +267,8 @@ importers:
         specifier: 6.3.0
         version: 6.3.0
       immutability-helper:
-        specifier: 3.1.1
-        version: 3.1.1
+        specifier: 3.1.2
+        version: 3.1.2
       lodash:
         specifier: 4.18.1
         version: 4.18.1
@@ -4107,8 +4107,9 @@ packages:
     resolution: {integrity: sha512-2E8Q6rh+1RRSq/YdaGsNfXsEZy9FVqv6BSSrkmZJP7BnaoPnRfKL+YaofPvP+5rzdk144qSm6i4+hvPgUcbV4Q==}
     engines: {node: '>= 4'}
 
-  immutability-helper@3.1.1:
-    resolution: {integrity: sha512-Q0QaXjPjwIju/28TsugCHNEASwoCcJSyJV3uO1sOIQGI0jKgm9f41Lvz0DZj3n46cNCyAZTsEYoY4C2bVRUzyQ==}
+  immutability-helper@3.1.2:
+    resolution: {integrity: sha512-upTZ5ov6oSsghO6UUWMCSBwWwCQNduFa9/cob1OSpN8IyGNX386KZ28tO/NCRVJSbR6vXdKD+ryLJWxHtrKMPw==}
+    engines: {node: '>=8'}
 
   import-fresh@3.3.1:
     resolution: {integrity: sha512-TR3KfrTZTYLPB6jUjfx6MF9WcWrHL9su5TObK4ZkYgBdWKPOFoSoQIdEuTuR82pmtxH2spWG9h6etwfr1pLBqQ==}
@@ -9908,7 +9909,7 @@ snapshots:
 
   ignore@7.0.13: {}
 
-  immutability-helper@3.1.1: {}
+  immutability-helper@3.1.2: {}
 
   import-fresh@3.3.1:
     dependencies:
