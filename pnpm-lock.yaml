@@ -343,8 +343,8 @@ importers:
         specifier: 6.2.9
         version: 6.2.9
       fallow:
-        specifier: 3.49.0
-        version: 3.49.0
+        specifier: 3.59.1
+        version: 3.59.1
       firebase-tools:
         specifier: ^15.40.0
         version: 15.40.0(@types/node@26.6.12)(supports-color@10.2.2)
@@ -754,47 +754,47 @@ packages:
       '@noble/hashes':
         optional: true
 
-  '@fallow-cli/darwin-arm64@3.49.0':
-    resolution: {integrity: sha512-bvlGj8LyJNyQ1MrOzIVY6cm9i0iM7uouBzaDbmwfCKOefO/Iwr1FWBIh3u9I4+2VtEkfERRmAU1hGK5ubLr/Dw==}
+  '@fallow-cli/darwin-arm64@3.59.1':
+    resolution: {integrity: sha512-LZQbKcyifqFCsJQztkI4YVZ5ULl7d/UcuEpBIZTWMbrhimHiN0H0yrX+sKN6gdeD7yN6v+ZC/GKb4UjjiIV/PA==}
     cpu: [arm64]
     os: [darwin]
 
-  '@fallow-cli/darwin-x64@3.49.0':
-    resolution: {integrity: sha512-4N9AKkDfRYOg+s6CikVzn3mcwlXnOxs9oxyCtptROIbvJaH69XFkVlFAWvRrWFK/q/SnxlP2LpFU+oL6zWIicg==}
+  '@fallow-cli/darwin-x64@3.59.1':
+    resolution: {integrity: sha512-62YDH9gKfIXfwwl0T4VhBRZAjL3MuRI1xbLRPHDNdFddCbFQ+6vdvyMwWdNSYzqi/8pwl8DEQKK8qNmfPzYYUA==}
     cpu: [x64]
     os: [darwin]
 
-  '@fallow-cli/linux-arm64-gnu@3.49.0':
-    resolution: {integrity: sha512-kFBbTNj0ygfwVyQoE7ImqFda0ycH5AfPp2m6icuew4TNQidgfKfdHwyv1jmH5WN9akOMt6zJU+Be8lciUj+SHQ==}
+  '@fallow-cli/linux-arm64-gnu@3.59.1':
+    resolution: {integrity: sha512-p/HcdnoYCSxPZ9JAQRsiOoy/txHGpTEoAo+M6QM03zTS7hO7BDJCdtNaoO7oOvDFZpHGHRvQP7gNQiRBLa5cCQ==}
     cpu: [arm64]
     os: [linux]
     libc: [glibc]
 
-  '@fallow-cli/linux-arm64-musl@3.49.0':
-    resolution: {integrity: sha512-S1ZVyuIMCnGLpsDM0YnXioZgpZmmnVTUgTtSiTXGUBBtsGC2jmnhjUc1f6ens4EZ24aN+emBzwnxG8fYsuCoIw==}
+  '@fallow-cli/linux-arm64-musl@3.59.1':
+    resolution: {integrity: sha512-RnjSQJm2uOcLIfy1cH8B6kRnf7iueJpNyCuQgjuzEMX2ehBaXDvAoqT9OpcJFztku1KZdnHeJiYa9QXYbSko3Q==}
     cpu: [arm64]
     os: [linux]
     libc: [musl]
 
-  '@fallow-cli/linux-x64-gnu@3.49.0':
-    resolution: {integrity: sha512-kNGT0oFXVBYe/QYWmn0osq9AHmWlIA/xwwkD3+VWrrtrJ+dAy4PI4piKoq97BN0ZQpBQxF1W1mn0wE2v2nKdKg==}
+  '@fallow-cli/linux-x64-gnu@3.59.1':
+    resolution: {integrity: sha512-73xaHjo9J0nOGQZUqLiGhxmdFkpLMF5o/m4aVIUjo3Uz9uevvrT+GGBOKLhUVoTYQPKPLxwaTGuO+INnyLJLjA==}
     cpu: [x64]
     os: [linux]
     libc: [glibc]
 
-  '@fallow-cli/linux-x64-musl@3.49.0':
-    resolution: {integrity: sha512-c5SLAx42kfYhBTekagTnl1PmKVAcWHO+uaWZ8xMuS9XoNB3m2i23HMBjEmApaIeX5muJSAOYxcCARfY4NEogMA==}
+  '@fallow-cli/linux-x64-musl@3.59.1':
+    resolution: {integrity: sha512-rESp6aD+N//npfYPwHf2hs5M5rO/lWVzXP8/pNfLzrjxn/PNGFUJ1J7BwjbmUBCfSevx71xQXkvvu+ruA9A4Yw==}
     cpu: [x64]
     os: [linux]
     libc: [musl]
 
-  '@fallow-cli/win32-arm64-msvc@3.49.0':
-    resolution: {integrity: sha512-u7ac8WvcwKDukATVg+aKc7FW6y4LCu9gJ5goquNwVUkv8ZuQPTWod7gBH9TMhXcKgAKLXbz+lNCYLJ3fq1651Q==}
+  '@fallow-cli/win32-arm64-msvc@3.59.1':
+    resolution: {integrity: sha512-BNqkmMZMs/Kvqex11rLG1z3nZHzYnf4fMUbazXder65eYjwnnfOKyIUhF1nEcXkiY1UMhoGUBM60J3SIDjIvfg==}
     cpu: [arm64]
     os: [win32]
 
-  '@fallow-cli/win32-x64-msvc@3.49.0':
-    resolution: {integrity: sha512-DtCf5owUdwMMgBAvpe3ChslshbqfxCilgdR2HrAjG/gOTaQnUJkBVE1fCtG/gL4k3Vq0xrCeiW7FgouUA0G2sQ==}
+  '@fallow-cli/win32-x64-msvc@3.59.1':
+    resolution: {integrity: sha512-F+ZPl1wdSDRx2kRnTi+0U0jwUHDihmeITSfmhQzczpqB8XD2K8iZhaMaLXm4B76MQyUmxsiBKv7nMwhjZhphVw==}
     cpu: [x64]
     os: [win32]
 
@@ -3752,8 +3752,8 @@ packages:
     resolution: {integrity: sha512-riYRHgdGy2MzV5yqahreP5RmPUFNSQqQvJo1NfJri+p3OjBE9x1wF4xx1Ibvr47AZEjHOsBUVSLl5ihaGkmEWg==}
     engines: {node: '>=18'}
 
-  fallow@3.49.0:
-    resolution: {integrity: sha512-LJ0tmJPo/FGXbqcy2cGeWo00P/JZuXDPl6sqTrhXsau6lMluMyLLKgXScLR0KWlXIsWq3YKZqlUSu6xEWQnp4w==}
+  fallow@3.59.1:
+    resolution: {integrity: sha512-po48Xrru/meG1jZFNlvGBYrB4pSbcgSo07cLX1UgyGWW3OM3UoyVVgjRBBiCHMKnc+eKCSmhUYkGJC6JHOcn8Q==}
     engines: {node: '>=22'}
     hasBin: true
 
@@ -6498,28 +6498,28 @@ snapshots:
 
   '@exodus/bytes@1.16.0': {}
 
-  '@fallow-cli/darwin-arm64@3.49.0':
+  '@fallow-cli/darwin-arm64@3.59.1':
     optional: true
 
-  '@fallow-cli/darwin-x64@3.49.0':
+  '@fallow-cli/darwin-x64@3.59.1':
     optional: true
 
-  '@fallow-cli/linux-arm64-gnu@3.49.0':
+  '@fallow-cli/linux-arm64-gnu@3.59.1':
     optional: true
 
-  '@fallow-cli/linux-arm64-musl@3.49.0':
+  '@fallow-cli/linux-arm64-musl@3.59.1':
     optional: true
 
-  '@fallow-cli/linux-x64-gnu@3.49.0':
+  '@fallow-cli/linux-x64-gnu@3.59.1':
     optional: true
 
-  '@fallow-cli/linux-x64-musl@3.49.0':
+  '@fallow-cli/linux-x64-musl@3.59.1':
     optional: true
 
-  '@fallow-cli/win32-arm64-msvc@3.49.0':
+  '@fallow-cli/win32-arm64-msvc@3.59.1':
     optional: true
 
-  '@fallow-cli/win32-x64-msvc@3.49.0':
+  '@fallow-cli/win32-x64-msvc@3.59.1':
     optional: true
 
   '@firebase/ai@3.2.0(@firebase/app-types@0.9.6)(@firebase/app@0.16.8)':
@@ -9282,18 +9282,18 @@ snapshots:
 
   fake-indexeddb@6.2.9: {}
 
-  fallow@3.49.0:
+  fallow@3.59.1:
     dependencies:
       detect-libc: 2.1.2
     optionalDependencies:
-      '@fallow-cli/darwin-arm64': 3.49.0
-      '@fallow-cli/darwin-x64': 3.49.0
-      '@fallow-cli/linux-arm64-gnu': 3.49.0
-      '@fallow-cli/linux-arm64-musl': 3.49.0
-      '@fallow-cli/linux-x64-gnu': 3.49.0
-      '@fallow-cli/linux-x64-musl': 3.49.0
-      '@fallow-cli/win32-arm64-msvc': 3.49.0
-      '@fallow-cli/win32-x64-msvc': 3.49.0
+      '@fallow-cli/darwin-arm64': 3.59.1
+      '@fallow-cli/darwin-x64': 3.59.1
+      '@fallow-cli/linux-arm64-gnu': 3.59.1
+      '@fallow-cli/linux-arm64-musl': 3.59.1
+      '@fallow-cli/linux-x64-gnu': 3.59.1
+      '@fallow-cli/linux-x64-musl': 3.59.1
+      '@fallow-cli/win32-arm64-msvc': 3.59.1
+      '@fallow-cli/win32-x64-msvc': 3.59.1
 
   fast-deep-equal@3.1.3: {}
 
