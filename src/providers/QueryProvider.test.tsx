@@ -4,6 +4,7 @@ import type {PersistedClient, Persister} from "@tanstack/react-query-persist-cli
 import type React from "react";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vite-plus/test";
 import {getBlueprintTagsOptions} from "../hooks/useBlueprintTags";
+import {tagsQueryOptions} from "../hooks/useTags";
 import {blueprintQuery} from "../queries/blueprintQueries";
 import type {EnrichedBlueprintSummary} from "../schemas";
 import QueryProvider from "./QueryProvider";
@@ -183,6 +184,7 @@ describe("QueryProvider", () =>
 				contentAddressedBlueprintStaleTime: contentAddressedBlueprint.staleTime,
 				blueprintTagsGarbageCollectionTime: blueprintTags.gcTime,
 				blueprintTagsStaleTime: blueprintTags.staleTime,
+				tagHierarchyStaleTime: tagsQueryOptions.staleTime,
 			},
 		).toStrictEqual(
 			{
@@ -191,6 +193,7 @@ describe("QueryProvider", () =>
 				contentAddressedBlueprintStaleTime: QUERY_CACHE_RETENTION_MILLISECONDS,
 				blueprintTagsGarbageCollectionTime: QUERY_CACHE_RETENTION_MILLISECONDS,
 				blueprintTagsStaleTime: QUERY_CACHE_RETENTION_MILLISECONDS,
+				tagHierarchyStaleTime: 24 * 60 * 60 * 1000,
 			},
 		);
 	});
