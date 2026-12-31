@@ -6,7 +6,10 @@ import {fetchBlueprintSummary} from "../api/firebase";
 import useRawBlueprintSummaries from "./useRawBlueprintSummaries";
 
 // Mock dependencies
-vi.mock("../api/firebase");
+vi.mock("../api/firebase", () => (
+{
+	fetchBlueprintSummary: vi.fn(),
+}));
 
 const createWrapper = () =>
 {

@@ -1,11 +1,15 @@
 import {QueryClient, QueryClientProvider} from "@tanstack/react-query";
-import {renderHook, waitFor} from "@testing-library/react";
+import {renderHook} from "@testing-library/react";
 import type React from "react";
 import {beforeEach, describe, expect, it, vi} from "vite-plus/test";
 import {fetchPaginatedSummaries} from "../api/firebase";
 import {useRawPaginatedBlueprintSummaries} from "./useRawPaginatedBlueprintSummaries";
+import {waitFor} from "./waitForHook";
 
-vi.mock("../api/firebase");
+vi.mock("../api/firebase", () => (
+{
+	fetchPaginatedSummaries: vi.fn(),
+}));
 
 const fakeRawData =
 {

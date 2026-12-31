@@ -7,8 +7,14 @@ import useEnrichedBlueprintSummaries from "./useEnrichedBlueprintSummaries";
 import useRawBlueprintSummaries from "./useRawBlueprintSummaries";
 
 // Mock dependencies
-vi.mock("./useRawBlueprintSummaries");
-vi.mock("../utils/enrichBlueprintSummary");
+vi.mock("./useRawBlueprintSummaries", () => (
+{
+	default: vi.fn(),
+}));
+vi.mock("../utils/enrichBlueprintSummary", () => (
+{
+	enrichBlueprintSummary: vi.fn(),
+}));
 
 const createWrapper = () =>
 {
