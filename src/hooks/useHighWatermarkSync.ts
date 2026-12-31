@@ -36,9 +36,10 @@ export const useHighWatermarkSync = () =>
 				updateHighWatermark(latestDate);
 			}
 
+			// Prefix of the useRawPaginatedSummaries key, so it matches the listing at every pageSize
 			queryClient.invalidateQueries(
 				{
-					queryKey: ["rawPaginatedBlueprintSummaries", "orderBy", "lastUpdatedDate"],
+					queryKey: ["blueprintSummaries", "orderByField", "lastUpdatedDate"],
 				},
 			);
 		}
