@@ -230,7 +230,7 @@ const UserFavoritesGrid: React.FC = () =>
 
 			<ErrorDisplay error={error} message="There was a problem loading the favorites. Please try again later." />
 
-			<EmptyResults isEmpty={isEmpty} filteredTags={filteredTags}>
+			<EmptyResults isEmpty={isEmpty} hasTagFilters={filteredTags.length > 0}>
 				<p>This user hasn't favorited any blueprints yet.</p>
 			</EmptyResults>
 

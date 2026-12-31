@@ -66,7 +66,7 @@ const UserGrid: React.FC = () =>
 
 			<ErrorDisplay error={error} message="There was a problem loading the blueprints. Please try again later." />
 
-			<EmptyResults isEmpty={isEmpty} filteredTags={filteredTags}>
+			<EmptyResults isEmpty={isEmpty} hasTagFilters={filteredTags.length > 0}>
 				<p>This user hasn't created any blueprints yet.</p>
 			</EmptyResults>
 

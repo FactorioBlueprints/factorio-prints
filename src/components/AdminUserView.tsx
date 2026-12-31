@@ -22,6 +22,7 @@ import type {EnrichedBlueprintSummary} from "../schemas";
 import {searchParamsStore} from "../store/searchParamsStore";
 
 import BlueprintThumbnail from "./BlueprintThumbnail";
+import EmptyResults from "./grid/EmptyResults";
 import NoMatch from "./NoMatch";
 import PageHeader from "./PageHeader";
 import SearchForm from "./SearchForm";
@@ -194,48 +195,38 @@ const AdminUserView: React.FC = () =>
 
 			<Tabs defaultActiveKey="blueprints" className="mb-3">
 				<Tab eventKey="blueprints" title={`Blueprints (${sortedBlueprints.length})`}>
+					<EmptyResults isEmpty={sortedBlueprints.length === 0} hasTagFilters={filteredTags.length > 0}>
+						<p>This user hasn't created any blueprints yet.</p>
+					</EmptyResults>
+
 					<Row className="blueprint-grid-row justify-content-center">
-						{sortedBlueprints.length > 0 ? (
-							sortedBlueprints.map((blueprintSummary: EnrichedBlueprintSummary, index) => (
-								<BlueprintThumbnail
-									key={blueprintSummary.key || blueprintSummary.key}
-									blueprintSummary={blueprintSummary}
-									prioritizeImage={index === 0}
-								/>
-							))
-						) : (
-							<div className="col-12 text-center">
-								<h3>No blueprints found</h3>
-								{filteredTags.length > 0 ? (
-									<p>Try removing some tag filters to see more results.</p>
-								) : (
-									<p>This user hasn't created any blueprints yet.</p>
-								)}
-							</div>
-						)}
+						{sortedBlueprints.map((blueprintSummary: EnrichedBlueprintSummary, index) => (
+							<BlueprintThumbnail
+								key={blueprintSummary.key || blueprintSummary.key}
+								blueprintSummary={blueprintSummary}
+								prioritizeImage={index === 0}
+							/>
+						))}
 					</Row>
 				</Tab>
 
 				<Tab eventKey="favorites" title={`Favorites (${sortedFavorites.length})`}>
+					<EmptyResults
+						isEmpty={sortedFavorites.length === 0}
+						hasTagFilters={filteredTags.length > 0}
+						title="No favorites found"
+					>
+						<p>This user hasn't favorited any blueprints yet.</p>
+					</EmptyResults>
+
 					<Row className="blueprint-grid-row justify-content-center">
-						{sortedFavorites.length > 0 ? (
-							sortedFavorites.map((blueprintSummary: EnrichedBlueprintSummary, index) => (
-								<BlueprintThumbnail
-									key={blueprintSummary.key || blueprintSummary.key}
-									blueprintSummary={blueprintSummary}
-									prioritizeImage={index === 0}
-								/>
-							))
-						) : (
-							<div className="col-12 text-center">
-								<h3>No favorites found</h3>
-								{filteredTags.length > 0 ? (
-									<p>Try removing some tag filters to see more results.</p>
-								) : (
-									<p>This user hasn't favorited any blueprints yet.</p>
-								)}
-							</div>
-						)}
+						{sortedFavorites.map((blueprintSummary: EnrichedBlueprintSummary, index) => (
+							<BlueprintThumbnail
+								key={blueprintSummary.key || blueprintSummary.key}
+								blueprintSummary={blueprintSummary}
+								prioritizeImage={index === 0}
+							/>
+						))}
 					</Row>
 				</Tab>
 			</Tabs>
