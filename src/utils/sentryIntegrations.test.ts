@@ -1,7 +1,10 @@
 import type {Breadcrumb, Event} from "@sentry/react";
 import {getClient, init} from "@sentry/react";
-import {afterEach, describe, expect, it} from "vite-plus/test";
+import {afterEach, describe, expect, it, vi} from "vite-plus/test";
 import {sentryIntegrations} from "./sentryIntegrations";
+
+// These tests start the real SDK, which test/setup.ts mocks for every other file.
+vi.unmock("@sentry/react");
 
 function findIntegration(name: string)
 {
