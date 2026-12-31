@@ -5,23 +5,18 @@ import {deleteThroughImgurUploader} from "./imgurUploader.ts";
 
 // Every upload gets an hour to be saved on a blueprint. One Durable Object per upload holds an
 // alarm for that hour; when it fires, an upload no blueprint uses is deleted from R2 and from
-// Imgur. This keeps signed-in users from using uploads as free image hosting.
+// Imgur. This keeps signed-in users from using uploads as free image hosting. A check or delete
+// that fails throws out of the alarm. The runtime runs a throwing alarm again a few times within
+// about two minutes; if it still fails, the upload is kept.
 
 export const uploadLifetimeMilliseconds = 60 * 60 * 1000;
 
-const retryDelayMilliseconds = 15 * 60 * 1000;
-const maximumAttempts = 24;
 const recordKey = "upload";
 
 export interface PendingUpload
 {
 	readonly imageId: string;
 	readonly imgurDeletehash?: string;
-}
-
-interface StoredUpload extends PendingUpload
-{
-	readonly attempts: number;
 }
 
 export interface ExpiryDependencies
@@ -32,43 +27,17 @@ export interface ExpiryDependencies
 	readonly retireImage: (imageId: string) => Promise<void>;
 }
 
-export type ExpiryOutcome = "deleted" | "referenced" | "retry";
+export type ExpiryOutcome = "deleted" | "referenced";
 
 export const expireUpload = async (upload: PendingUpload, dependencies: ExpiryDependencies): Promise<ExpiryOutcome> =>
 {
-	let referenced: boolean;
-	try
-	{
-		referenced = await dependencies.isReferenced(upload.imageId);
-	}
-	catch (error)
-	{
-		console.error(
-			{
-				event: "upload_expiry_lookup_failed",
-				imageId: upload.imageId,
-				message: String(error),
-			},
-		);
-		return "retry";
-	}
-	if (referenced) return "referenced";
+	if (await dependencies.isReferenced(upload.imageId)) return "referenced";
 
-	// Imgur first: if its copy cannot be removed now, keep everything so the retry sees the same state.
+	// Imgur first: if its copy cannot be removed, R2 and the image row are kept too.
 	if (upload.imgurDeletehash)
 	{
 		const imgur = await dependencies.deleteFromImgur(upload.imgurDeletehash);
-		if (!imgur.ok)
-		{
-			console.warn(
-				{
-					event: "upload_expiry_imgur_delete_failed",
-					imageId: upload.imageId,
-					detail: imgur.detail,
-				},
-			);
-			return "retry";
-		}
+		if (!imgur.ok) throw new Error(`Imgur did not delete upload ${upload.imageId}: ${imgur.detail}`);
 	}
 	await dependencies.deleteObjects(imageSizes.map((size) => imageKey(upload.imageId, size)));
 	await dependencies.retireImage(upload.imageId);
@@ -86,7 +55,7 @@ export const createSummaryReferenceCheck =
 		url.searchParams.set("equalTo", JSON.stringify(imageId));
 		url.searchParams.set("limitToFirst", "1");
 		const response = await fetch(url.toString());
-		if (!response.ok) throw new Error(`Firebase returned ${response.status}`);
+		if (!response.ok) throw new Error(`Firebase returned ${response.status} for imgurId ${imageId}`);
 		const matches = (await response.json()) as Record<string, unknown> | null;
 		return matches !== null && Object.keys(matches).length > 0;
 	};
@@ -105,12 +74,7 @@ export const handleUploadExpiryRequest = async (
 ): Promise<Response> =>
 {
 	const upload = (await request.json()) as PendingUpload;
-	const stored: StoredUpload =
-	{
-		attempts: 0,
-		...upload,
-	};
-	await storage.put(recordKey, stored);
+	await storage.put(recordKey, upload);
 	await storage.setAlarm(now() + uploadLifetimeMilliseconds);
 	return new Response(
 		null,
@@ -136,7 +100,7 @@ export class UploadExpiry implements DurableObject
 
 	async alarm(): Promise<void>
 	{
-		const upload = await this.state.storage.get<StoredUpload>(recordKey);
+		const upload = await this.state.storage.get<PendingUpload>(recordKey);
 		if (!upload) return;
 
 		const outcome = await expireUpload(
@@ -149,38 +113,14 @@ export class UploadExpiry implements DurableObject
 				retireImage: (imageId) => retireImage(this.environment.DB, imageId, Date.now()),
 			},
 		);
-		if (outcome !== "retry")
-		{
-			console.log(
-				{
-					event: "upload_expiry_finished",
-					imageId: upload.imageId,
-					outcome,
-				},
-			);
-			await this.state.storage.deleteAll();
-			return;
-		}
-		if (upload.attempts + 1 >= maximumAttempts)
-		{
-			console.error(
-				{
-					event: "upload_expiry_abandoned",
-					imageId: upload.imageId,
-					attempts: upload.attempts + 1,
-				},
-			);
-			await this.state.storage.deleteAll();
-			return;
-		}
-		await this.state.storage.put(
-			recordKey,
+		console.log(
 			{
-				...upload,
-				attempts: upload.attempts + 1,
+				event: "upload_expiry_finished",
+				imageId: upload.imageId,
+				outcome,
 			},
 		);
-		await this.state.storage.setAlarm(Date.now() + retryDelayMilliseconds);
+		await this.state.storage.deleteAll();
 	}
 }
 

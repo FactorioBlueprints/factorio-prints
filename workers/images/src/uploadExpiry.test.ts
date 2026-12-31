@@ -86,23 +86,25 @@ describe("expireUpload", () =>
 		expect(dependencies.deleteFromImgur).not.toHaveBeenCalled();
 	});
 
-	it("asks for a retry, deleting nothing, when Firebase cannot answer", async () =>
+	it("rejects, deleting nothing, when Firebase cannot answer", async () =>
 	{
 		const {deleted, dependencies} = createDependencies(new Error("Firebase returned 503"));
 
-		expect(
-			await expireUpload(
+		await expect(
+			expireUpload(
 				{
 					imageId: "AbCdE12",
 					imgurDeletehash: "hash",
 				},
 				dependencies,
 			),
-		).toBe("retry");
+		).rejects.toThrow(new Error("Firebase returned 503"));
+		expect(dependencies.deleteFromImgur).not.toHaveBeenCalled();
 		expect(deleted).toEqual([]);
+		expect(dependencies.retireImage).not.toHaveBeenCalled();
 	});
 
-	it("asks for a retry, keeping R2, when Imgur refuses the delete", async () =>
+	it("rejects, keeping R2, when Imgur refuses the delete", async () =>
 	{
 		const {deleted, dependencies} = createDependencies();
 		dependencies.deleteFromImgur.mockResolvedValue(
@@ -113,16 +115,17 @@ describe("expireUpload", () =>
 			} as never,
 		);
 
-		expect(
-			await expireUpload(
+		await expect(
+			expireUpload(
 				{
 					imageId: "AbCdE12",
 					imgurDeletehash: "hash",
 				},
 				dependencies,
 			),
-		).toBe("retry");
+		).rejects.toThrow(new Error("Imgur did not delete upload AbCdE12: delete returned 503"));
 		expect(deleted).toEqual([]);
+		expect(dependencies.retireImage).not.toHaveBeenCalled();
 	});
 });
 
@@ -175,9 +178,8 @@ describe("handleUploadExpiryRequest", () =>
 		expect(response.status).toBe(204);
 		expect(uploadLifetimeMilliseconds).toBe(60 * 60 * 1000);
 		expect(alarms).toEqual([now + uploadLifetimeMilliseconds]);
-		expect([...values.values()]).toEqual([
+		expect([...values.values()]).toStrictEqual([
 			{
-				attempts: 0,
 				imageId: "AbCdE12",
 				imgurDeletehash: "hash",
 			},
@@ -229,7 +231,7 @@ describe("createSummaryReferenceCheck", () =>
 		expect(await isReferenced("AbCdE12")).toBe(false);
 	});
 
-	it("throws on an error so the upload is kept for a retry", async () =>
+	it("throws on an error so the upload is kept", async () =>
 	{
 		const isReferenced = createSummaryReferenceCheck(
 			async () =>
@@ -242,6 +244,6 @@ describe("createSummaryReferenceCheck", () =>
 			"https://db.example",
 		);
 
-		await expect(isReferenced("AbCdE12")).rejects.toThrow("Firebase returned 400");
+		await expect(isReferenced("AbCdE12")).rejects.toThrow(new Error("Firebase returned 400 for imgurId AbCdE12"));
 	});
 });
